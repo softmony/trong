@@ -4,7 +4,9 @@
 
 TRONG is a technology stack for developing web, desktop and mobile applications using Go and TypeScript.
 
-This repository provides a boilerplate, common project structure, architecture guidelines and development conventions for projects based on this stack.
+This monorepo defines the TRONG boilerplate. It currently contains documentation only. The [one-action local start](docs/DEVELOPMENT.md#one-action-local-start) is a design requirement.
+
+Start with the [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY.md), [deployment layouts](docs/DEPLOYMENT.md), [coding conventions](docs/CONVENTIONS.md) and [acceptance tests](docs/VERIFICATION.md).
 
 The main objectives are:
 
@@ -22,7 +24,7 @@ The main objectives are:
 | T | Tailwind CSS / TypeScript | Styling and type safety |
 | R | React | User interface |
 | O | OpenAPI | API contracts and client generation |
-| N | Node.js | Application runtime and frontend backend |
+| N | Node.js | Web rendering, Electron runtime and build tooling |
 | G | Go | Backend API and business logic |
 
 ## Application Stack
@@ -48,33 +50,22 @@ The main objectives are:
 | Reverse proxy | Nginx |
 | Version control | Git |
 
-Supporting technologies are optional and depend on project requirements.
+Nginx is the standard entry point for the Go API. Select the remaining supporting services according to project requirements.
 
 ## Architecture
 
+```mermaid
+flowchart TD
+    W[Web React] --> C[Shared TypeScript API client]
+    E[Electron React] --> C
+    M[Capacitor React] --> C
+    S[Optional Next.js SSR] --> C
+    C -->|HTTPS /api| N[Regional Nginx]
+    N --> G[Private Go API]
+    G --> D[(Application data)]
 ```
-        React / TypeScript / Tailwind CSS
-                       |
-           Shared frontend packages
-                       |
-      +----------------+----------------+
-      |                |                |
-     Web            Desktop          Mobile
-   Next.js          Electron        Capacitor
-   Node.js          Node.js         iOS/Android
-      |                |                |
-      +----------------+----------------+
-                       |
-            TypeScript API Client
-                       |
-                   REST API
-                       |
-               Go / Laravel Go
-                       |
-      +----------------+----------------+
-      |                |                |
-   Database          Cache           Storage
-```
+
+The client is bundled into each caller. A single host, separate frontend and backend hosts, and multiple regional frontends use the same contract. Only deployment configuration changes.
 
 OpenAPI defines the contract between the backend and its clients. It is not an additional runtime service.
 
@@ -99,20 +90,19 @@ A modular monolith is the preferred starting architecture. Independent services 
 
 ## Web
 
-**Node.js / Next.js**
+**Next.js**
+
+Serve static output through Nginx where compatible. Enable the Node.js runtime for features that require a server.
 
 Responsible for:
 
-- Backend for Frontend (BFF).
 - Server-side rendering.
 - Routing.
-- Session management.
-- API request aggregation.
 - SEO and metadata.
 
 Core business logic must not be duplicated in Node.js.
 
-A dedicated frontend backend is optional when direct API communication is sufficient.
+All application targets use the [shared API client through Nginx](docs/ARCHITECTURE.md#runtime-boundaries). Next.js can call the same API during server-side rendering. Browser API requests bypass Next.js.
 
 ## Desktop
 
@@ -157,7 +147,7 @@ The frontend is shared across web, desktop and mobile applications wherever poss
 
 - Reusable React components.
 - Shared hooks and utilities.
-- Shared application state.
+- [TanStack Query for server data and React for UI state](docs/ARCHITECTURE.md#frontend-state).
 - Shared API client.
 - Consistent design system.
 - Responsive layouts.
@@ -210,17 +200,7 @@ Used for:
 - Contract testing.
 - Mock APIs.
 
-```
-Go Backend
-    |
-OpenAPI Specification
-    |
-Generated TypeScript Types
-    |
-Generated API Client
-    |
-Web / Desktop / Mobile
-```
+TRONG uses contract-first development. Define the HTTP API in `contracts/openapi.yaml` before implementing it in Go or generating the TypeScript client. See [API contracts](docs/ARCHITECTURE.md#api-contracts).
 
 API contracts and implementations must remain synchronized.
 
@@ -228,7 +208,7 @@ Generated code must not be modified manually.
 
 ## Repository Structure
 
-Monorepo is the preferred repository structure.
+TRONG uses a monorepo with independently releasable applications. Use npm workspaces for JavaScript and TypeScript and Go modules for the backend.
 
 ```
 project/
@@ -271,11 +251,24 @@ Only application targets and packages required by the project should be included
 | core | Shared hooks, utilities and application logic |
 | types | Common TypeScript types |
 | api-client | Generated API client and API types |
-| validation | Runtime validation |
-| platform | Platform interfaces and adapters |
+| validation | Optional shared input checks and runtime parsers |
+| platform | Optional shared device capability interfaces. Apps supply the adapters |
 | config | Shared development configuration |
 
 ## Development Principles
+
+Choose technologies in this order of priority.
+
+1. Security
+2. Standards and interoperability
+3. Simplicity
+4. Maintainability
+5. Performance
+6. Developer experience
+
+Meet the project's security and performance requirements first. Prefer widely supported standards when several options meet those requirements.
+
+### Engineering practices
 
 - API-first architecture.
 - Strict type safety.
@@ -324,7 +317,7 @@ Docker is preferred for backend services and development infrastructure.
 | Application | Deployment |
 |---|---|
 | Backend | Go binary / Docker |
-| Web | Node.js / Docker |
+| Web | Static files on Nginx or Next.js runtime behind Nginx |
 | Desktop | Electron distribution |
 | Mobile | iOS / Android distribution |
 
