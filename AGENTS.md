@@ -15,7 +15,7 @@ Read [README.md](README.md) for the stack definition and consult the relevant do
 
 ## Repository status
 
-This repository currently defines the intended boilerplate architecture. Do not assume that application directories, commands, dependencies or CI pipelines already exist. Inspect the repository before using them.
+The `trong` script at the repository root provides `trong install` and `trong new`. A generated project contains the stack documents and does not include that script. Do not assume that application directories, dependencies or CI pipelines exist. Inspect the repository before using them.
 
 ## Rules
 

@@ -4,7 +4,7 @@
 
 TRONG is a technology stack for developing web, desktop and mobile applications using Go and TypeScript.
 
-This monorepo defines the TRONG boilerplate. It currently contains documentation only. The [one-action local start](docs/DEVELOPMENT.md#one-action-local-start) is a design requirement.
+This monorepo defines the TRONG boilerplate and the `trong` script. Application targets are not in the tree yet. The [one-action local start](docs/DEVELOPMENT.md#one-action-local-start) is a design requirement.
 
 Start with the [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY.md), [deployment layouts](docs/DEPLOYMENT.md), [coding conventions](docs/CONVENTIONS.md) and [acceptance tests](docs/VERIFICATION.md).
 
@@ -16,6 +16,22 @@ The main objectives are:
 - Performance and maintainability.
 - Predictable development environment.
 - Compatibility with AI-assisted development.
+
+## Create a project
+
+From this repository:
+
+```sh
+./trong install
+```
+
+Open a new terminal, then:
+
+```sh
+trong new project
+```
+
+`trong new .` prepares the current directory. An existing directory, including a fresh clone, keeps its git history and other files.
 
 ## Technology Stack
 
@@ -241,7 +257,7 @@ project/
 └── README.md
 ```
 
-Only application targets and packages required by the project should be included.
+Only application targets and packages required by the project should be included. This repository also contains the `trong` script. `trong new` does not copy that script into a project.
 
 ### Shared Packages
 

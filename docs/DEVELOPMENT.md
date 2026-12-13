@@ -2,7 +2,7 @@
 
 ## Current status
 
-The initial repository contains documentation, a license and ignore rules. The project uses npm workspaces by design. Application scaffolding, runtime versions and development scripts are pending. This guide defines the intended workflow; commands below are conditional examples, not a working quickstart.
+These documents define the TRONG boilerplate. The `trong` script at the repository root prepares a project. `trong install` puts that command on `PATH`, and `trong new` copies these documents and the license into a project directory. The project uses npm workspaces by design. Application scaffolding, runtime versions and development scripts are pending. This guide defines the intended workflow; commands below are conditional examples, not a working quickstart.
 
 ## Environment
 
