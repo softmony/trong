@@ -42,16 +42,20 @@ script_dir() {
 	CDPATH= cd -- "$(dirname -- "$script")" && pwd
 }
 
-# Copy the script and the starter files into ~/.trong and put that directory on PATH.
+# Copy the command and template/ into ~/.trong and put that directory on PATH.
 install_command() {
 	dest=$HOME/.trong
-	mkdir -p "$dest/docs"
-	for file in "$root/docs/"*; do
-		if [ -f "$file" ]; then
-			cp "$file" "$dest/docs/"
-		fi
-	done
-	cp "$root/AGENTS.md" "$root/LICENSE" "$root/trong" "$dest/"
+	# The installed command lives here. Refreshing it from itself cannot pick up repository changes.
+	if [ "$root" = "$dest" ]; then
+		die "run ./trong install from the TRONG repository"
+	fi
+	if [ ! -d "$root/template" ]; then
+		die "missing template directory"
+	fi
+	rm -rf "$dest/template" "$dest/docs" "$dest/AGENTS.md" "$dest/LICENSE"
+	mkdir -p "$dest"
+	cp -R "$root/template" "$dest/template"
+	cp "$root/trong" "$dest/trong"
 	chmod +x "$dest/trong"
 
 	# Skip the shell profile when the directory is already on PATH.
@@ -146,10 +150,12 @@ if [ -d "$dest" ]; then
 else
 	dest_real=$dest
 fi
-# The starter lives beside this script. Preparing that directory would replace it.
-if [ "$dest_real" = "$root" ]; then
-	die "refusing to prepare the TRONG repository"
-fi
+# template/ is the source tree. Preparing this repository would overwrite it.
+case $dest_real in
+"$root" | "$root"/*)
+	die "refusing to prepare a directory inside the TRONG repository"
+	;;
+esac
 
 created=0
 if [ ! -e "$dest" ]; then
@@ -165,31 +171,14 @@ else
 	title=$(basename -- "$dest_real")
 fi
 
-mkdir -p "$dest/docs" || fail 1
-for file in "$root/docs/"*; do
-	if [ -f "$file" ]; then
-		cp "$file" "$dest/docs/" || fail 1
-	fi
-done
-cp "$root/AGENTS.md" "$root/LICENSE" "$dest/" || fail 1
+# template/ is the project root. Copy its contents, including dotfiles, then set the readme title.
+cp -R "$root/template/." "$dest/" || fail 1
 
-cat >"$dest/README.md" <<EOF || fail 1
-# $title
-
-TRONG application.
-
-Created with \`trong new\`. This starter includes the stack documents and the license. Application targets, the OpenAPI contract and local runtime tooling are added when the project needs them.
-EOF
-
-cat >"$dest/.gitignore" <<'EOF' || fail 1
-.DS_Store
-.env
-.env.*
-!.env.example
-node_modules/
-bin/
-dist/
-EOF
+{
+	printf '# %s\n' "$title"
+	tail -n +2 "$dest/README.md"
+} >"$dest/README.md.tmp" || fail 1
+mv "$dest/README.md.tmp" "$dest/README.md" || fail 1
 
 if [ "$name" = "." ]; then
 	label=.

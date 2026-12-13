@@ -1,0 +1,41 @@
+# Local stack. Only Nginx is published, and only on loopback.
+# Go listens on the internal network. Do not publish its port.
+
+services:
+  env:
+    image: alpine:3.21
+    volumes:
+      - .:/work
+    working_dir: /work
+    command: ["sh", "infrastructure/docker/merge-env.sh"]
+
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: release
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SERVER_HOST: "0.0.0.0"
+    depends_on:
+      env:
+        condition: service_completed_successfully
+    networks:
+      - app
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/nginx.Dockerfile
+    ports:
+      - "127.0.0.1:${TRONG_PORT:-8080}:80"
+    depends_on:
+      - backend
+    networks:
+      - app
+
+networks:
+  app:
+    driver: bridge

@@ -26,13 +26,15 @@ packages/
   config/        Shared tooling configuration
 contracts/
   openapi.yaml   API specification
-infrastructure/  Deployment and local services
+infrastructure/
+  docker/        Container build files
+  nginx/         Public reverse-proxy configuration
 docs/            Technical documentation
 ```
 
 Create directories only when they have a purpose. The backend is a modular monolith by default; split services only for demonstrated requirements.
 
-The `trong` script in the TRONG repository prepares a project. It is not an application target, and it is not copied into a project.
+`trong new` copies this tree to the project root. The command stays in the TRONG repository.
 
 ## Runtime boundaries
 
