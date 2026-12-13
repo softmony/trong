@@ -1,0 +1,203 @@
+#!/bin/sh
+# Prepare a TRONG Stack project, and install this script as the trong command.
+set -eu
+
+usage() {
+	cat <<'EOF'
+trong prepares a TRONG Stack project.
+
+Usage:
+  trong install
+  trong new <name>
+  trong new .
+
+trong install copies this command to ~/.trong and adds that directory to PATH.
+Open a new terminal before using trong.
+
+trong new <name> creates ./<name> in the current directory. <name> is one path
+segment, such as my-app.
+
+When that directory already exists, including a repository just cloned from
+GitHub, trong writes the starter files into it and leaves everything else in
+place. Existing commits stay. The starter README, .gitignore, docs, AGENTS.md
+and LICENSE are written over any files with those names.
+
+trong new . does the same to the current directory. Use it after cd into the
+clone.
+EOF
+}
+
+die() {
+	printf 'trong: %s\n' "$1" >&2
+	exit "${2:-1}"
+}
+
+# Directory of this script. A bare command name is resolved through PATH.
+script_dir() {
+	script=$0
+	case $script in
+	*/*) ;;
+	*) script=$(command -v -- "$script") || die "cannot find trong" ;;
+	esac
+	CDPATH= cd -- "$(dirname -- "$script")" && pwd
+}
+
+# Copy the script and the starter files into ~/.trong and put that directory on PATH.
+install_command() {
+	dest=$HOME/.trong
+	mkdir -p "$dest/docs"
+	for file in "$root/docs/"*; do
+		if [ -f "$file" ]; then
+			cp "$file" "$dest/docs/"
+		fi
+	done
+	cp "$root/AGENTS.md" "$root/LICENSE" "$root/trong" "$dest/"
+	chmod +x "$dest/trong"
+
+	# Skip the shell profile when the directory is already on PATH.
+	case ":$PATH:" in
+	*":$dest:"*)
+		printf 'Installed trong in %s\n' "$dest"
+		return
+		;;
+	esac
+
+	case $(basename -- "${SHELL:-sh}") in
+	zsh) rc=$HOME/.zshrc ;;
+	bash) rc=$HOME/.bashrc ;;
+	*) rc=$HOME/.profile ;;
+	esac
+	touch "$rc"
+	if ! grep -qF '.trong' "$rc"; then
+		cat >>"$rc" <<'EOF'
+
+# trong
+export PATH="$HOME/.trong:$PATH"
+EOF
+		printf 'Installed trong in %s\nAdded %s to PATH in %s\nOpen a new terminal, then run: trong new project\n' "$dest" "$dest" "$rc"
+		return
+	fi
+	printf 'Installed trong in %s\n' "$dest"
+}
+
+# Remove a directory this run created when a later step fails.
+fail() {
+	status=$1
+	if [ "$created" -eq 1 ]; then
+		rm -rf "$dest"
+	fi
+	exit "$status"
+}
+
+root=$(script_dir)
+
+if [ $# -eq 0 ]; then
+	usage >&2
+	exit 2
+fi
+
+case $1 in
+help | -h | --help)
+	usage
+	exit 0
+	;;
+version | --version)
+	printf 'trong 0.1.0\n'
+	exit 0
+	;;
+install)
+	if [ $# -ne 1 ]; then
+		die "install takes no arguments" 2
+	fi
+	install_command
+	exit 0
+	;;
+new) ;;
+*)
+	printf 'trong: unknown command "%s"\n' "$1" >&2
+	usage >&2
+	exit 2
+	;;
+esac
+
+if [ $# -ne 2 ]; then
+	printf 'trong: new requires a project name\n' >&2
+	usage >&2
+	exit 2
+fi
+
+name=$2
+case $name in
+# Current directory: the usual step after cloning a repository.
+.)
+	dest=$(pwd)
+	;;
+*)
+	# One path segment, so the name cannot escape the working directory.
+	if ! expr "x$name" : 'x[A-Za-z0-9][A-Za-z0-9._-]*$' >/dev/null; then
+		die "invalid project name \"$name\""
+	fi
+	dest=$(pwd)/$name
+	;;
+esac
+
+if [ -d "$dest" ]; then
+	dest_real=$(CDPATH= cd -- "$dest" && pwd)
+else
+	dest_real=$dest
+fi
+# The starter lives beside this script. Preparing that directory would replace it.
+if [ "$dest_real" = "$root" ]; then
+	die "refusing to prepare the TRONG repository"
+fi
+
+created=0
+if [ ! -e "$dest" ]; then
+	mkdir -- "$dest"
+	created=1
+elif [ ! -d "$dest" ]; then
+	die "$dest is not a directory"
+fi
+
+if [ "$name" = "." ]; then
+	title=$(basename -- "$dest")
+else
+	title=$(basename -- "$dest_real")
+fi
+
+mkdir -p "$dest/docs" || fail 1
+for file in "$root/docs/"*; do
+	if [ -f "$file" ]; then
+		cp "$file" "$dest/docs/" || fail 1
+	fi
+done
+cp "$root/AGENTS.md" "$root/LICENSE" "$dest/" || fail 1
+
+cat >"$dest/README.md" <<EOF || fail 1
+# $title
+
+TRONG application.
+
+Created with \`trong new\`. This starter includes the stack documents and the license. Application targets, the OpenAPI contract and local runtime tooling are added when the project needs them.
+EOF
+
+cat >"$dest/.gitignore" <<'EOF' || fail 1
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+bin/
+dist/
+EOF
+
+if [ "$name" = "." ]; then
+	label=.
+else
+	label=./$name
+fi
+if [ "$created" -eq 1 ]; then
+	printf 'Created %s\n' "$label"
+else
+	printf 'Prepared %s\n' "$label"
+fi

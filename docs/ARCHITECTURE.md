@@ -32,6 +32,8 @@ docs/            Technical documentation
 
 Create directories only when they have a purpose. The backend is a modular monolith by default; split services only for demonstrated requirements.
 
+The `trong` script in the TRONG repository prepares a project. It is not an application target, and it is not copied into a project.
+
 ## Runtime boundaries
 
 All clients follow one path for TRONG API requests.
