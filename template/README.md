@@ -10,6 +10,7 @@ Nginx listens on `http://127.0.0.1:8080`. Compose merges each app's `.env.exampl
 
 ```sh
 curl http://127.0.0.1:8080/up
+curl http://127.0.0.1:8080/up/status
 ```
 
 Stop with `docker compose down`.

@@ -38,6 +38,7 @@ Then, in the project:
 ```sh
 docker compose up --build
 curl http://127.0.0.1:8080/up
+curl http://127.0.0.1:8080/up/status
 ```
 
 Live reload:
@@ -45,6 +46,18 @@ Live reload:
 ```sh
 docker compose -f compose.yaml -f compose.dev.yaml up --build
 ```
+
+## Version
+
+`VERSION` is `major.minor.patch`. Merging to `master` or `main` increments patch, unless that merge already changed `VERSION`.
+
+```sh
+sh scripts/bump-version patch
+sh scripts/bump-version minor
+sh scripts/bump-version major
+```
+
+GitHub Actions and GitLab CI both run `scripts/ci-bump-on-merge`. The bump lives in that script, not in a host-specific workflow.
 
 ## Technology Stack
 

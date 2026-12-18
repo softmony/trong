@@ -6,8 +6,13 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 dest=$root/.env
 
+# First run: keep the comments from the root example.
 if [ ! -f "$dest" ]; then
-	printf '# Merged from .env.example files. Existing keys are not overwritten.\n' >"$dest"
+	if [ -f "$root/.env.example" ]; then
+		cp "$root/.env.example" "$dest"
+	else
+		printf '# Merged from .env.example files. Existing keys are not overwritten.\n' >"$dest"
+	fi
 fi
 
 # Add KEY=value from an example when KEY is not already set in .env.

@@ -10,7 +10,6 @@ RUN CGO_ENABLED=0 go build -o /backend .
 FROM debian:bookworm-slim AS release
 COPY --from=build /backend /backend
 USER nobody
-EXPOSE 8080
 CMD ["/backend"]
 
 # Toolchain image for compose.dev.yaml. Source is mounted at /src.
@@ -19,5 +18,4 @@ WORKDIR /src
 COPY apps/backend/go.mod apps/backend/go.sum ./
 RUN go mod download
 RUN go install github.com/air-verse/air@v1.67.5
-EXPOSE 8080
 CMD ["air", "-c", ".air.toml"]

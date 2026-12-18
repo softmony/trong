@@ -8,6 +8,6 @@ import (
 
 func Options() laravel.Options {
 	return laravel.Options{
-		Routes: laravel.Routes{API: routes.API, Health: "/up"},
+		Routes: laravel.Routes{API: routes.API, Bare: routes.Status, Health: "/up"},
 	}
 }

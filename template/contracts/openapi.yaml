@@ -10,3 +10,26 @@ paths:
       responses:
         '200':
           description: The application is running.
+  /up/status:
+    get:
+      operationId: getUpStatus
+      summary: System diagnostic status
+      responses:
+        '200':
+          description: Runtime diagnostics for services in this stack.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [backend]
+                properties:
+                  backend:
+                    type: object
+                    required: [go, os, arch]
+                    properties:
+                      go:
+                        type: string
+                      os:
+                        type: string
+                      arch:
+                        type: string

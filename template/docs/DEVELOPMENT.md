@@ -8,7 +8,7 @@ These documents define a TRONG project. `trong new` copies this tree to the proj
 
 Install Go and Node.js versions compatible with the selected frameworks. Record and pin supported versions once the boilerplate is implemented. Use a supported stable release by default and document any preview dependency.
 
-Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:8080` and proxies `/api` to a compiled Laravel Go image. On startup it merges each app's `.env.example` into a root `.env` without changing keys that are already set. For day-to-day API work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts `apps/backend` and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .`. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
+Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:$PORT` and proxies `/api` to a compiled Laravel Go image. On startup it merges each app's `.env.example` into a root `.env` without changing keys that are already set. For day-to-day API work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts `apps/backend` and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .`. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
 
 ## Workspace management
 

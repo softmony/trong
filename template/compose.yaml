@@ -1,5 +1,5 @@
 # Local stack. Only Nginx is published, and only on loopback.
-# Go listens on the internal network. Do not publish its port.
+# PORT comes from .env (set by trong new).
 
 services:
   env:
@@ -19,6 +19,7 @@ services:
         required: false
     environment:
       SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: "${PORT:?PORT is not set}"
     depends_on:
       env:
         condition: service_completed_successfully
@@ -29,8 +30,11 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/nginx.Dockerfile
+    environment:
+      PORT: "${PORT:?PORT is not set}"
+      NGINX_ENVSUBST_FILTER: PORT
     ports:
-      - "127.0.0.1:${TRONG_PORT:-8080}:80"
+      - "127.0.0.1:${PORT:?PORT is not set}:${PORT:?PORT is not set}"
     depends_on:
       - backend
     networks:
