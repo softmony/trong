@@ -29,6 +29,7 @@ contracts/
 infrastructure/
   docker/        Container build files
   nginx/         Public reverse-proxy configuration
+  scripts/       Version bump and terminal UI helpers
 docs/            Technical documentation
 ```
 
