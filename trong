@@ -21,9 +21,10 @@ segment, such as my-app. It asks for the public Nginx port in 1024-49151
 and major.minor.patch.
 
 When that directory already exists, including a repository just cloned from
-GitHub, trong writes the starter files into it and leaves everything else in
-place. Existing commits stay. The starter README, .gitignore, docs, AGENTS.md
-and LICENSE are written over any files with those names.
+GitHub, trong stops a running Compose stack, writes the starter files, installs
+npm packages in Docker, and starts the stack again. Existing commits stay. The
+starter README, .gitignore, docs, AGENTS.md and LICENSE are written over any
+files with those names.
 
 trong new . does the same to the current directory. Use it after cd into the
 clone.
@@ -125,6 +126,29 @@ ask_scheme() {
 	fi
 }
 
+pkg_dep() {
+	file=$1
+	key=$2
+	if [ ! -f "$file" ]; then
+		printf '%s\n' unknown
+		return
+	fi
+	ver=$(sed -n "s/^[[:space:]]*\"${key}\": \"\\([^\"]*\\)\".*/\\1/p" "$file" | head -n 1)
+	if [ -z "$ver" ]; then
+		ver=unknown
+	fi
+	printf '%s\n' "$ver"
+}
+
+have_compose() {
+	command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1
+}
+
+# Run docker compose in the project. Stop must happen before PORT is rewritten.
+run_compose() {
+	(CDPATH= cd -- "$dest" && docker compose "$@")
+}
+
 print_new_summary() {
 	if [ -f "$root/VERSION" ]; then
 		version=$(tr -d '\r\n' <"$root/VERSION")
@@ -139,28 +163,61 @@ print_new_summary() {
 		go_version=${go_version%%-*}
 		go_version=${go_version%% *}
 	fi
+	node_version=unknown
+	node_dockerfile=$dest/infrastructure/docker/node.Dockerfile
+	if [ -f "$node_dockerfile" ]; then
+		node_line=$(grep 'FROM node:' "$node_dockerfile" | head -n 1)
+		node_version=${node_line#*node:}
+		node_version=${node_version%%-*}
+		node_version=${node_version%% *}
+	fi
+	web_pkg=$dest/apps/web/package.json
+	next_version=$(pkg_dep "$web_pkg" next)
+	react_version=$(pkg_dep "$web_pkg" react)
+	tailwind_version=$(pkg_dep "$web_pkg" tailwindcss)
 	foot="Built with TRONG $version"
 	cmd_cd="cd $label"
-	cmd_up="docker compose up --build"
+	cmd_up="docker compose up --build -d"
 	cmd_visit_url="http://127.0.0.1:$port"
+	cmd_visit_label="To start - visit : "
+	if [ "${compose_started:-0}" -eq 1 ]; then
+		status_para="Docker is built and up. Dependencies are installed. The web app is built."
+	else
+		status_para="Docker is not started. Dependencies are not installed. The web app is not built."
+	fi
 
 	ui_init
-	ui_width_from "$title $app_version" "port     $port" "go       $go_version" "scheme   $scheme" "$cmd_cd" "$cmd_up" "visit : $cmd_visit_url" "$foot"
+	if [ "${compose_started:-0}" -eq 1 ]; then
+		ui_width_from "$title $app_version" "port     $port" "scheme   $scheme" "go       $go_version" "node     $node_version" "next     $next_version" "react    $react_version" "tailwind   $tailwind_version" "$cmd_visit_label$cmd_visit_url" "$foot"
+	else
+		ui_width_from "$title $app_version" "port     $port" "scheme   $scheme" "go       $go_version" "node     $node_version" "next     $next_version" "react    $react_version" "tailwind   $tailwind_version" "$cmd_cd" "$cmd_up" "$cmd_visit_label$cmd_visit_url" "$foot"
+	fi
 	printf '\n'
 	ui_box_top
 	ui_box_head "$title" "$app_version"
 	ui_box_sep
 	ui_box_blank
 	ui_box_kv port "$port"
-	ui_box_kv go "$go_version"
 	ui_box_kv scheme "$scheme"
+	ui_box_blank
+	ui_box_kv go "$go_version"
+	ui_box_kv node "$node_version"
+	ui_box_kv next "$next_version"
+	ui_box_kv react "$react_version"
+	ui_box_kv tailwind "$tailwind_version"
 	ui_box_blank
 	ui_box_sep
 	ui_box_blank
-	ui_box_line "$cmd_cd"
-	ui_box_line "$cmd_up"
+	ui_box_para "$status_para"
 	ui_box_blank
-	ui_box_url "visit : " "$cmd_visit_url"
+	if [ "${compose_started:-0}" -eq 1 ]; then
+		ui_box_url "$cmd_visit_label" "$cmd_visit_url"
+	else
+		ui_box_line "$cmd_cd"
+		ui_box_line "$cmd_up"
+		ui_box_blank
+		ui_box_url "$cmd_visit_label" "$cmd_visit_url"
+	fi
 	ui_box_blank
 	ui_box_sep
 	ui_box_green "$foot"
@@ -271,6 +328,12 @@ if [ ! -e "$dest" ]; then
 	created=1
 elif [ ! -d "$dest" ]; then
 	die "$dest is not a directory"
+else
+	# Stop first so a new PORT is not mixed with the running stack.
+	if [ -f "$dest/compose.yaml" ] && have_compose; then
+		printf 'Stopping existing stack...\n' >&2
+		run_compose stop || true
+	fi
 fi
 
 if [ "$name" = "." ]; then
@@ -280,7 +343,10 @@ else
 fi
 
 # template/ is the project root. Copy its contents, including dotfiles, then set the readme title.
-cp -R "$root/template/." "$dest/" || fail 1
+# Skip build outputs so a local npm/docker run in template/ is not copied.
+tar -C "$root/template" -cf - \
+	--exclude=node_modules --exclude=.next --exclude=out --exclude=tmp \
+	. | tar -C "$dest" -xf - || fail 1
 
 {
 	printf '# %s\n' "$title"
@@ -301,6 +367,11 @@ else
 	app_version=0.0.1
 fi
 printf '%s\n' "$app_version" >"$dest/VERSION" || fail 1
+trong_ver=unknown
+if [ -f "$root/VERSION" ]; then
+	trong_ver=$(tr -d '\r\n' <"$root/VERSION")
+fi
+printf '{"name":"%s","trong":"%s"}\n' "$title" "$trong_ver" >"$dest/apps/web/site.json" || fail 1
 
 if [ "$name" = "." ]; then
 	label=.
@@ -312,4 +383,15 @@ if [ ! -f "$root/template/infrastructure/scripts/ui.sh" ]; then
 fi
 # Shared with generated projects (infrastructure/scripts/ui.sh).
 . "$root/template/infrastructure/scripts/ui.sh"
+
+compose_started=0
+if have_compose; then
+	printf 'Installing npm packages...\n' >&2
+	run_compose --profile tools run --rm --no-deps npm ci || fail 1
+	printf 'Building web app...\n' >&2
+	run_compose --profile tools run --rm --no-deps npm run build -w web || fail 1
+	printf 'Starting stack...\n' >&2
+	run_compose up --build --force-recreate -d || fail 1
+	compose_started=1
+fi
 print_new_summary

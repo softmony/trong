@@ -1,4 +1,4 @@
-# Live-reload the API. Nginx is unchanged.
+# Live-reload the API and the Next.js app.
 # docker compose -f compose.yaml -f compose.dev.yaml up --build
 
 services:
@@ -10,6 +10,25 @@ services:
     volumes:
       - ./apps/backend:/src
       - backend-gomod:/go/pkg/mod
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/node.Dockerfile
+    working_dir: /src
+    volumes:
+      - .:/src
+    command: ["npm", "run", "dev", "-w", "web", "--", "--hostname", "0.0.0.0", "--port", "3000"]
+    networks:
+      - app
+
+  nginx:
+    volumes:
+      - ./infrastructure/nginx/default.dev.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./infrastructure/nginx/proxy_to_web.conf:/etc/nginx/snippet-templates/proxy_to_web.conf.template:ro
+    depends_on:
+      - backend
+      - web
 
 volumes:
   backend-gomod:

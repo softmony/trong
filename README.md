@@ -4,7 +4,7 @@
 
 TRONG is a technology stack for developing web, desktop and mobile applications using Go and TypeScript.
 
-This repository contains the `trong` command and the project tree in [`template/`](template). `trong new` copies `template/` to the root of a project. Application targets are not in the tree yet. The [one-action local start](template/docs/DEVELOPMENT.md#one-action-local-start) is a design requirement.
+This repository contains the `trong` command and the project tree in [`template/`](template). `trong new` copies `template/` to the root of a project. The tree includes the Go API and a Next.js + Tailwind CSS web app. The [one-action local start](template/docs/DEVELOPMENT.md#one-action-local-start) is a design requirement.
 
 Start with the [architecture](template/docs/ARCHITECTURE.md), [security model](template/docs/SECURITY.md), [deployment layouts](template/docs/DEPLOYMENT.md), [coding conventions](template/docs/CONVENTIONS.md) and [acceptance tests](template/docs/VERIFICATION.md).
 
@@ -31,12 +31,11 @@ Open a new terminal, then:
 trong new project
 ```
 
-`trong new .` prepares the current directory. An existing directory, including a fresh clone, keeps its git history and other files.
+`trong new .` prepares the current directory. An existing directory, including a fresh clone, keeps its git history and other files. If Compose is already running there, `trong new` stops it, writes files, runs `npm ci` and the web build in Docker, then `docker compose up --build -d`. Node.js is not required on the host.
 
-Then, in the project:
+Open `http://127.0.0.1:8080` (or the port you chose). Health:
 
 ```sh
-docker compose up --build
 curl http://127.0.0.1:8080/up
 curl http://127.0.0.1:8080/up/status
 ```

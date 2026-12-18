@@ -2,13 +2,13 @@
 
 ## Current status
 
-These documents define a TRONG project. `trong new` copies this tree to the project root. Start the stack from the [project README](../README.md). Shell UI helpers live in `infrastructure/scripts/ui.sh`. Web assets and some development scripts are pending. This guide is the longer workflow; commands below that are not in the README are still design notes.
+These documents define a TRONG project. `trong new` copies this tree to the project root. Start the stack from the [project README](../README.md). The web app is Next.js with Tailwind CSS in `apps/web`. Shell UI helpers live in `infrastructure/scripts/ui.sh`. This guide is the longer workflow; commands below that are not in the README are still design notes.
 
 ## Environment
 
-Install Go and Node.js versions compatible with the selected frameworks. Record and pin supported versions once the boilerplate is implemented. Use a supported stable release by default and document any preview dependency.
+Pin Go in `infrastructure/docker/backend.Dockerfile` and Node.js in `infrastructure/docker/node.Dockerfile`. Do not rely on host Node or npm; `trong new` and Compose run them in Docker. Use a supported stable release by default and document any preview dependency.
 
-Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:$PORT` and proxies `/api` to a compiled Laravel Go image. On startup it merges each app's `.env.example` into a root `.env` without changing keys that are already set. For day-to-day API work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts `apps/backend` and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .`. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
+Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:$PORT`, serves the exported Next.js app, and proxies `/api` and `/up` to a compiled Laravel Go image. On startup it merges each app's `.env.example` into a root `.env` without changing keys that are already set. `trong new` runs `npm ci` and `npm run build -w web` via `docker compose --profile tools run --rm npm`. For day-to-day work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts the tree and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .` can use a Go toolchain in Docker or on the host. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
 
 ## Workspace management
 
