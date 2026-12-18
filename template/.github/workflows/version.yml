@@ -10,12 +10,14 @@ permissions:
 
 jobs:
   bump:
-    if: ${{ !startsWith(github.event.head_commit.message, 'chore: bump version') }}
+    # Quote the expression: YAML treats `!` as a tag.
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore: bump version') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
+          ref: ${{ github.ref_name }}
       - name: Bump version
         env:
           GIT_AUTHOR_NAME: github-actions[bot]
