@@ -1,0 +1,56 @@
+#!/bin/sh
+# Bump VERSION (major.minor.patch). Default: patch.
+# Host-agnostic. CI calls this after a merge; humans call it for minor/major.
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+file=${VERSION_FILE:-"$root/VERSION"}
+part=${1:-patch}
+
+[ -f "$file" ] || {
+	printf 'bump-version: missing %s\n' "$file" >&2
+	exit 1
+}
+
+cur=$(tr -d '\r\n' <"$file")
+case $cur in
+*[!0-9.]* | '' | .* | *. | *..*)
+	printf 'bump-version: invalid version "%s"\n' "$cur" >&2
+	exit 1
+	;;
+esac
+
+major=${cur%%.*}
+rest=${cur#*.}
+minor=${rest%%.*}
+patch=${rest#*.}
+
+case $major.$minor.$patch in
+"$cur") ;;
+*)
+	printf 'bump-version: invalid version "%s"\n' "$cur" >&2
+	exit 1
+	;;
+esac
+
+case $part in
+major)
+	major=$((major + 1))
+	minor=0
+	patch=0
+	;;
+minor)
+	minor=$((minor + 1))
+	patch=0
+	;;
+patch)
+	patch=$((patch + 1))
+	;;
+*)
+	printf 'bump-version: use major, minor, or patch\n' >&2
+	exit 2
+	;;
+esac
+
+printf '%s.%s.%s\n' "$major" "$minor" "$patch" >"$file"
+printf '%s.%s.%s\n' "$major" "$minor" "$patch"

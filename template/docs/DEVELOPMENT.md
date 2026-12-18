@@ -2,13 +2,13 @@
 
 ## Current status
 
-These documents define the TRONG boilerplate. The `trong` script at the repository root prepares a project. `trong install` puts that command on `PATH`, and `trong new` copies these documents and the license into a project directory. The project uses npm workspaces by design. Application scaffolding, runtime versions and development scripts are pending. This guide defines the intended workflow; commands below are conditional examples, not a working quickstart.
+These documents define a TRONG project. `trong new` copies this tree to the project root. Start the stack from the [project README](../README.md). Web assets and some development scripts are pending. This guide is the longer workflow; commands below that are not in the README are still design notes.
 
 ## Environment
 
 Install Go and Node.js versions compatible with the selected frameworks. Record and pin supported versions once the boilerplate is implemented. Use a supported stable release by default and document any preview dependency.
 
-Docker is preferred for local backend infrastructure such as databases and caches. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
+Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:$PORT` and proxies `/api` to a compiled Laravel Go image. On startup it merges each app's `.env.example` into a root `.env` without changing keys that are already set. For day-to-day API work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts `apps/backend` and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .`. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
 
 ## Workspace management
 

@@ -15,7 +15,8 @@ trong install copies this command to ~/.trong and adds that directory to PATH.
 Open a new terminal before using trong.
 
 trong new <name> creates ./<name> in the current directory. <name> is one path
-segment, such as my-app.
+segment, such as my-app. It asks for the public Nginx port in 1024-49151
+(IANA user ports), suggesting 8080. A non-interactive run keeps 8080.
 
 When that directory already exists, including a repository just cloned from
 GitHub, trong writes the starter files into it and leaves everything else in
@@ -42,16 +43,24 @@ script_dir() {
 	CDPATH= cd -- "$(dirname -- "$script")" && pwd
 }
 
-# Copy the script and the starter files into ~/.trong and put that directory on PATH.
+# Copy the command and template/ into ~/.trong and put that directory on PATH.
 install_command() {
 	dest=$HOME/.trong
-	mkdir -p "$dest/docs"
-	for file in "$root/docs/"*; do
-		if [ -f "$file" ]; then
-			cp "$file" "$dest/docs/"
-		fi
-	done
-	cp "$root/AGENTS.md" "$root/LICENSE" "$root/trong" "$dest/"
+	# The installed command lives here. Refreshing it from itself cannot pick up repository changes.
+	if [ "$root" = "$dest" ]; then
+		die "run ./trong install from the TRONG repository"
+	fi
+	if [ ! -d "$root/template" ]; then
+		die "missing template directory"
+	fi
+	if [ ! -f "$root/VERSION" ]; then
+		die "missing VERSION"
+	fi
+	rm -rf "$dest/template" "$dest/docs" "$dest/AGENTS.md" "$dest/LICENSE"
+	mkdir -p "$dest"
+	cp -R "$root/template" "$dest/template"
+	cp "$root/trong" "$dest/trong"
+	cp "$root/VERSION" "$dest/VERSION"
 	chmod +x "$dest/trong"
 
 	# Skip the shell profile when the directory is already on PATH.
@@ -80,6 +89,43 @@ EOF
 	printf 'Installed trong in %s\n' "$dest"
 }
 
+# The project's public port. Written to .env as PORT; Compose, Nginx and Go use it.
+ask_port() {
+	port=8080
+	if [ -t 0 ]; then
+		printf 'Port [8080]: ' >&2
+		IFS= read -r answer || true
+		if [ -n "${answer:-}" ]; then
+			port=$answer
+		fi
+	fi
+	case $port in
+	'' | *[!0-9]* | 0*) die "port must be 1024-49151, not \"$port\"" 2 ;;
+	esac
+	if [ "$port" -lt 1024 ] || [ "$port" -gt 49151 ]; then
+		die "port must be 1024-49151, not \"$port\"" 2
+	fi
+}
+
+# Set KEY=value in a .env file. Replace the line when the key already exists.
+set_env() {
+	file=$1
+	key=$2
+	value=$3
+	tmp=$file.tmp
+	if [ -f "$file" ] && grep -q "^${key}=" "$file"; then
+		while IFS= read -r line || [ -n "$line" ]; do
+			case $line in
+			"${key}="*) printf '%s=%s\n' "$key" "$value" ;;
+			*) printf '%s\n' "$line" ;;
+			esac
+		done <"$file" >"$tmp"
+		mv "$tmp" "$file"
+	else
+		printf '%s=%s\n' "$key" "$value" >>"$file"
+	fi
+}
+
 # Remove a directory this run created when a later step fails.
 fail() {
 	status=$1
@@ -102,7 +148,10 @@ help | -h | --help)
 	exit 0
 	;;
 version | --version)
-	printf 'trong 0.1.0\n'
+	if [ ! -f "$root/VERSION" ]; then
+		die "missing VERSION"
+	fi
+	printf 'trong %s\n' "$(tr -d '\r\n' <"$root/VERSION")"
 	exit 0
 	;;
 install)
@@ -146,10 +195,14 @@ if [ -d "$dest" ]; then
 else
 	dest_real=$dest
 fi
-# The starter lives beside this script. Preparing that directory would replace it.
-if [ "$dest_real" = "$root" ]; then
-	die "refusing to prepare the TRONG repository"
-fi
+# template/ is the source tree. Preparing this repository would overwrite it.
+case $dest_real in
+"$root" | "$root"/*)
+	die "refusing to prepare a directory inside the TRONG repository"
+	;;
+esac
+
+ask_port
 
 created=0
 if [ ! -e "$dest" ]; then
@@ -165,31 +218,19 @@ else
 	title=$(basename -- "$dest_real")
 fi
 
-mkdir -p "$dest/docs" || fail 1
-for file in "$root/docs/"*; do
-	if [ -f "$file" ]; then
-		cp "$file" "$dest/docs/" || fail 1
-	fi
-done
-cp "$root/AGENTS.md" "$root/LICENSE" "$dest/" || fail 1
+# template/ is the project root. Copy its contents, including dotfiles, then set the readme title.
+cp -R "$root/template/." "$dest/" || fail 1
 
-cat >"$dest/README.md" <<EOF || fail 1
-# $title
-
-TRONG application.
-
-Created with \`trong new\`. This starter includes the stack documents and the license. Application targets, the OpenAPI contract and local runtime tooling are added when the project needs them.
-EOF
-
-cat >"$dest/.gitignore" <<'EOF' || fail 1
-.DS_Store
-.env
-.env.*
-!.env.example
-node_modules/
-bin/
-dist/
-EOF
+{
+	printf '# %s\n' "$title"
+	tail -n +2 "$dest/README.md" | sed "s/127.0.0.1:8080/127.0.0.1:$port/g"
+} >"$dest/README.md.tmp" || fail 1
+mv "$dest/README.md.tmp" "$dest/README.md" || fail 1
+sh "$dest/infrastructure/docker/merge-env.sh" || fail 1
+set_env "$dest/.env" PORT "$port" || fail 1
+set_env "$dest/.env" APP_URL "http://localhost:$port" || fail 1
+set_env "$dest/.env.example" PORT "$port" || fail 1
+set_env "$dest/.env.example" APP_URL "http://localhost:$port" || fail 1
 
 if [ "$name" = "." ]; then
 	label=.

@@ -4,9 +4,9 @@
 
 TRONG is a technology stack for developing web, desktop and mobile applications using Go and TypeScript.
 
-This monorepo defines the TRONG boilerplate and the `trong` script. Application targets are not in the tree yet. The [one-action local start](docs/DEVELOPMENT.md#one-action-local-start) is a design requirement.
+This repository contains the `trong` command and the project tree in [`template/`](template). `trong new` copies `template/` to the root of a project. Application targets are not in the tree yet. The [one-action local start](template/docs/DEVELOPMENT.md#one-action-local-start) is a design requirement.
 
-Start with the [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY.md), [deployment layouts](docs/DEPLOYMENT.md), [coding conventions](docs/CONVENTIONS.md) and [acceptance tests](docs/VERIFICATION.md).
+Start with the [architecture](template/docs/ARCHITECTURE.md), [security model](template/docs/SECURITY.md), [deployment layouts](template/docs/DEPLOYMENT.md), [coding conventions](template/docs/CONVENTIONS.md) and [acceptance tests](template/docs/VERIFICATION.md).
 
 The main objectives are:
 
@@ -32,6 +32,32 @@ trong new project
 ```
 
 `trong new .` prepares the current directory. An existing directory, including a fresh clone, keeps its git history and other files.
+
+Then, in the project:
+
+```sh
+docker compose up --build
+curl http://127.0.0.1:8080/up
+curl http://127.0.0.1:8080/up/status
+```
+
+Live reload:
+
+```sh
+docker compose -f compose.yaml -f compose.dev.yaml up --build
+```
+
+## Version
+
+`VERSION` is `major.minor.patch`. Merging to `master` or `main` increments patch, unless that merge already changed `VERSION`.
+
+```sh
+sh scripts/bump-version patch
+sh scripts/bump-version minor
+sh scripts/bump-version major
+```
+
+GitHub Actions and GitLab CI both run `scripts/ci-bump-on-merge`. The bump lives in that script, not in a host-specific workflow.
 
 ## Technology Stack
 
@@ -118,7 +144,7 @@ Responsible for:
 
 Core business logic must not be duplicated in Node.js.
 
-All application targets use the [shared API client through Nginx](docs/ARCHITECTURE.md#runtime-boundaries). Next.js can call the same API during server-side rendering. Browser API requests bypass Next.js.
+All application targets use the [shared API client through Nginx](template/docs/ARCHITECTURE.md#runtime-boundaries). Next.js can call the same API during server-side rendering. Browser API requests bypass Next.js.
 
 ## Desktop
 
@@ -163,7 +189,7 @@ The frontend is shared across web, desktop and mobile applications wherever poss
 
 - Reusable React components.
 - Shared hooks and utilities.
-- [TanStack Query for server data and React for UI state](docs/ARCHITECTURE.md#frontend-state).
+- [TanStack Query for server data and React for UI state](template/docs/ARCHITECTURE.md#frontend-state).
 - Shared API client.
 - Consistent design system.
 - Responsive layouts.
@@ -216,7 +242,7 @@ Used for:
 - Contract testing.
 - Mock APIs.
 
-TRONG uses contract-first development. Define the HTTP API in `contracts/openapi.yaml` before implementing it in Go or generating the TypeScript client. See [API contracts](docs/ARCHITECTURE.md#api-contracts).
+TRONG uses contract-first development. Define the HTTP API in `contracts/openapi.yaml` before implementing it in Go or generating the TypeScript client. See [API contracts](template/docs/ARCHITECTURE.md#api-contracts).
 
 API contracts and implementations must remain synchronized.
 
@@ -224,7 +250,9 @@ Generated code must not be modified manually.
 
 ## Repository Structure
 
-TRONG uses a monorepo with independently releasable applications. Use npm workspaces for JavaScript and TypeScript and Go modules for the backend.
+In this repository the project tree is [`template/`](template). `trong new` copies it to the project root.
+
+A project is a monorepo with independently releasable applications. Use npm workspaces for JavaScript and TypeScript and Go modules for the backend.
 
 ```
 project/
@@ -257,7 +285,7 @@ project/
 └── README.md
 ```
 
-Only application targets and packages required by the project should be included. This repository also contains the `trong` script. `trong new` does not copy that script into a project.
+Only application targets and packages required by the project should be included. Add them under `template/` when a project needs them.
 
 ### Shared Packages
 

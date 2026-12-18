@@ -1,0 +1,15 @@
+# Live-reload the API. Nginx is unchanged.
+# docker compose -f compose.yaml -f compose.dev.yaml up --build
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: dev
+    volumes:
+      - ./apps/backend:/src
+      - backend-gomod:/go/pkg/mod
+
+volumes:
+  backend-gomod:

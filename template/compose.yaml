@@ -1,0 +1,45 @@
+# Local stack. Only Nginx is published, and only on loopback.
+# PORT comes from .env (set by trong new).
+
+services:
+  env:
+    image: alpine:3.21
+    volumes:
+      - .:/work
+    working_dir: /work
+    command: ["sh", "infrastructure/docker/merge-env.sh"]
+
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: release
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: "${PORT:?PORT is not set}"
+    depends_on:
+      env:
+        condition: service_completed_successfully
+    networks:
+      - app
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/nginx.Dockerfile
+    environment:
+      PORT: "${PORT:?PORT is not set}"
+      NGINX_ENVSUBST_FILTER: PORT
+    ports:
+      - "127.0.0.1:${PORT:?PORT is not set}:${PORT:?PORT is not set}"
+    depends_on:
+      - backend
+    networks:
+      - app
+
+networks:
+  app:
+    driver: bridge
