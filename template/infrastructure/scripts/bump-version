@@ -1,0 +1,89 @@
+#!/bin/sh
+# Bump VERSION. The file's shape is the scheme: 1.2.3 or 1.2.
+# Default bump is the smallest part. Host-agnostic.
+set -eu
+
+me_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+root=${PROJECT_ROOT:-$me_root}
+file=${VERSION_FILE:-"$root/VERSION"}
+part=${1:-}
+
+[ -f "$file" ] || {
+	printf 'bump-version: missing %s\n' "$file" >&2
+	exit 1
+}
+
+cur=$(tr -d '\r\n' <"$file")
+case $cur in
+*[!0-9.]* | '' | .* | *. | *..* | *.*.*.*)
+	printf 'bump-version: invalid version "%s"\n' "$cur" >&2
+	exit 1
+	;;
+esac
+
+major=${cur%%.*}
+rest=${cur#*.}
+case $rest in
+*.*)
+	minor=${rest%%.*}
+	patch=${rest#*.}
+	parts=3
+	;;
+*)
+	minor=$rest
+	patch=0
+	parts=2
+	;;
+esac
+
+if [ "$parts" -eq 3 ]; then
+	expect=$major.$minor.$patch
+else
+	expect=$major.$minor
+fi
+case $expect in
+"$cur") ;;
+*)
+	printf 'bump-version: invalid version "%s"\n' "$cur" >&2
+	exit 1
+	;;
+esac
+
+if [ -z "$part" ]; then
+	if [ "$parts" -eq 2 ]; then
+		part=minor
+	else
+		part=patch
+	fi
+fi
+
+case $part in
+major)
+	major=$((major + 1))
+	minor=0
+	patch=0
+	;;
+minor)
+	minor=$((minor + 1))
+	patch=0
+	;;
+patch)
+	if [ "$parts" -eq 2 ]; then
+		printf 'bump-version: VERSION %s has no patch\n' "$cur" >&2
+		exit 2
+	fi
+	patch=$((patch + 1))
+	;;
+*)
+	printf 'bump-version: use major, minor, or patch\n' >&2
+	exit 2
+	;;
+esac
+
+if [ "$parts" -eq 2 ]; then
+	printf '%s.%s\n' "$major" "$minor" >"$file"
+	printf '%s.%s\n' "$major" "$minor"
+else
+	printf '%s.%s.%s\n' "$major" "$minor" "$patch" >"$file"
+	printf '%s.%s.%s\n' "$major" "$minor" "$patch"
+fi

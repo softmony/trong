@@ -2,7 +2,7 @@
 
 ## Current status
 
-These documents define a TRONG project. `trong new` copies this tree to the project root. Start the stack from the [project README](../README.md). Web assets and some development scripts are pending. This guide is the longer workflow; commands below that are not in the README are still design notes.
+These documents define a TRONG project. `trong new` copies this tree to the project root. Start the stack from the [project README](../README.md). Shell UI helpers live in `infrastructure/scripts/ui.sh`. Web assets and some development scripts are pending. This guide is the longer workflow; commands below that are not in the README are still design notes.
 
 ## Environment
 

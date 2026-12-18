@@ -49,7 +49,9 @@ docker compose -f compose.yaml -f compose.dev.yaml up --build
 
 ## Version
 
-`VERSION` is `major.minor.patch`. Merging to `master` or `main` increments patch, unless that merge already changed `VERSION`.
+TRONG itself uses `VERSION` as `major.minor.patch`. Merging to `master` or `main` increments patch, unless that merge already changed `VERSION`.
+
+Generated projects get their own `VERSION`. `trong new` asks `1` (`major.minor.patch`, starts at `0.0.1`) or `2` (`major.minor`, starts at `0.1`). The file's shape is the scheme. Merge CI then increments the smallest part.
 
 ```sh
 sh scripts/bump-version patch
@@ -57,7 +59,7 @@ sh scripts/bump-version minor
 sh scripts/bump-version major
 ```
 
-GitHub Actions and GitLab CI both run `scripts/ci-bump-on-merge`. The bump lives in that script, not in a host-specific workflow.
+In a generated project those scripts live under `infrastructure/scripts`. GitHub Actions and GitLab CI both run `ci-bump-on-merge`.
 
 ## Technology Stack
 

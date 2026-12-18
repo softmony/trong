@@ -16,7 +16,9 @@ Open a new terminal before using trong.
 
 trong new <name> creates ./<name> in the current directory. <name> is one path
 segment, such as my-app. It asks for the public Nginx port in 1024-49151
-(IANA user ports), suggesting 8080. A non-interactive run keeps 8080.
+(IANA user ports), suggesting 8080, and the project's version scheme
+(1 = major.minor.patch, 2 = major.minor). A non-interactive run keeps 8080
+and major.minor.patch.
 
 When that directory already exists, including a repository just cloned from
 GitHub, trong writes the starter files into it and leaves everything else in
@@ -105,6 +107,64 @@ ask_port() {
 	if [ "$port" -lt 1024 ] || [ "$port" -gt 49151 ]; then
 		die "port must be 1024-49151, not \"$port\"" 2
 	fi
+}
+
+ask_scheme() {
+	scheme=major.minor.patch
+	if [ -t 0 ]; then
+		printf 'Version scheme:\n' >&2
+		printf '  1) major.minor.patch\n' >&2
+		printf '  2) major.minor\n' >&2
+		printf 'Choice [1]: ' >&2
+		IFS= read -r answer || true
+		case ${answer:-1} in
+		1) scheme=major.minor.patch ;;
+		2) scheme=major.minor ;;
+		*) die "choice must be 1 or 2, not \"$answer\"" 2 ;;
+		esac
+	fi
+}
+
+print_new_summary() {
+	if [ -f "$root/VERSION" ]; then
+		version=$(tr -d '\r\n' <"$root/VERSION")
+	else
+		version=unknown
+	fi
+	go_version=unknown
+	dockerfile=$dest/infrastructure/docker/backend.Dockerfile
+	if [ -f "$dockerfile" ]; then
+		go_line=$(grep 'FROM golang:' "$dockerfile" | head -n 1)
+		go_version=${go_line#*golang:}
+		go_version=${go_version%%-*}
+		go_version=${go_version%% *}
+	fi
+	foot="Built with TRONG $version"
+	cmd_cd="cd $label"
+	cmd_up="docker compose up --build"
+	cmd_visit_url="http://127.0.0.1:$port"
+
+	ui_init
+	ui_width_from "$title $app_version" "port     $port" "go       $go_version" "scheme   $scheme" "$cmd_cd" "$cmd_up" "visit : $cmd_visit_url" "$foot"
+	printf '\n'
+	ui_box_top
+	ui_box_head "$title" "$app_version"
+	ui_box_sep
+	ui_box_blank
+	ui_box_kv port "$port"
+	ui_box_kv go "$go_version"
+	ui_box_kv scheme "$scheme"
+	ui_box_blank
+	ui_box_sep
+	ui_box_blank
+	ui_box_line "$cmd_cd"
+	ui_box_line "$cmd_up"
+	ui_box_blank
+	ui_box_url "visit : " "$cmd_visit_url"
+	ui_box_blank
+	ui_box_sep
+	ui_box_green "$foot"
+	ui_box_bottom
 }
 
 # Set KEY=value in a .env file. Replace the line when the key already exists.
@@ -203,6 +263,7 @@ case $dest_real in
 esac
 
 ask_port
+ask_scheme
 
 created=0
 if [ ! -e "$dest" ]; then
@@ -231,14 +292,24 @@ set_env "$dest/.env" PORT "$port" || fail 1
 set_env "$dest/.env" APP_URL "http://localhost:$port" || fail 1
 set_env "$dest/.env.example" PORT "$port" || fail 1
 set_env "$dest/.env.example" APP_URL "http://localhost:$port" || fail 1
+rm -f "$dest/VERSION_SCHEME"
+rm -f "$dest/scripts/ui.sh" "$dest/scripts/bump-version" "$dest/scripts/ci-bump-on-merge"
+rmdir "$dest/scripts" 2>/dev/null || true
+if [ "$scheme" = major.minor ]; then
+	app_version=0.1
+else
+	app_version=0.0.1
+fi
+printf '%s\n' "$app_version" >"$dest/VERSION" || fail 1
 
 if [ "$name" = "." ]; then
 	label=.
 else
 	label=./$name
 fi
-if [ "$created" -eq 1 ]; then
-	printf 'Created %s\n' "$label"
-else
-	printf 'Prepared %s\n' "$label"
+if [ ! -f "$root/template/infrastructure/scripts/ui.sh" ]; then
+	die "missing template/infrastructure/scripts/ui.sh"
 fi
+# Shared with generated projects (infrastructure/scripts/ui.sh).
+. "$root/template/infrastructure/scripts/ui.sh"
+print_new_summary
