@@ -27,7 +27,7 @@ packages/
 contracts/
   openapi.yaml   API specification
 infrastructure/
-  docker/        Container build files
+  docker/        Container build files (Go, Node, Nginx)
   nginx/         Public reverse-proxy configuration
   scripts/       Version bump and terminal UI helpers
 docs/            Technical documentation

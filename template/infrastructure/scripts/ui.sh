@@ -122,6 +122,20 @@ ui_box_line() {
 	printf '  %s%s%s\n' "$UI_V" "$(ui_box_text "$1")" "$UI_V"
 }
 
+# Word-wrap a sentence into the box. Width follows UI_INNER from ui_width_from.
+ui_box_para() {
+	width=$((UI_INNER - UI_PAD - UI_PAD))
+	if [ "$width" -lt 8 ]; then
+		width=8
+	fi
+	printf '%s\n' "$1" | fold -s -w "$width" | while IFS= read -r line || [ -n "$line" ]; do
+		while [ "$line" != "${line% }" ]; do
+			line=${line% }
+		done
+		[ -n "$line" ] && ui_box_line "$line"
+	done
+}
+
 ui_box_blank() {
 	ui_box_line ""
 }
@@ -153,7 +167,7 @@ ui_box_banner() {
 }
 
 ui_box_kv() {
-	ui_box_line "$(printf '%-8s %s' "$1" "$2")"
+	ui_box_line "$(printf '%-8s   %s' "$1" "$2")"
 }
 
 # Left title (heading color) and right label (green), same row.

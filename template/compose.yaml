@@ -40,6 +40,18 @@ services:
     networks:
       - app
 
+  # Not started by `up`. Pin Node in infrastructure/docker/node.Dockerfile.
+  # docker compose --profile tools run --rm npm ci
+  npm:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/node.Dockerfile
+    working_dir: /src
+    volumes:
+      - .:/src
+    entrypoint: ["npm"]
+
 networks:
   app:
     driver: bridge

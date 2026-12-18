@@ -4,3 +4,6 @@ node_modules/
 bin/
 dist/
 tmp/
+.next/
+out/
+*.tsbuildinfo
