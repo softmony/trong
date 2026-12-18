@@ -25,6 +25,11 @@ fi
 git add VERSION
 git commit -m "chore: bump version to $version"
 git tag "v$version"
-git push origin HEAD
+branch=${GITHUB_REF_NAME:-${CI_COMMIT_BRANCH:-}}
+if [ -n "$branch" ]; then
+	git push origin "HEAD:$branch"
+else
+	git push origin HEAD
+fi
 git push origin "v$version"
 printf 'bumped to %s\n' "$version"
