@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { buildInfo } from "./build-info";
 import { SummaryCard } from "./summary-card";
 
@@ -21,9 +22,17 @@ export default function Home() {
         dbEngine={info.dbEngine}
         dbVersion={info.dbVersion}
       />
-      <p className="mt-8 text-right font-mono text-sm text-green-500">
-        Built with TRONG {info.trong}
-      </p>
+      <div className="mt-8 flex items-baseline justify-between gap-4">
+        <Link
+          href="/console"
+          className="text-sm font-medium text-orange-500 hover:text-orange-400"
+        >
+          Console
+        </Link>
+        <p className="font-mono text-sm text-green-500">
+          Built with TRONG {info.trong}
+        </p>
+      </div>
     </main>
   );
 }

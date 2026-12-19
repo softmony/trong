@@ -33,7 +33,7 @@ trong new project
 
 `trong new .` prepares the current directory. An existing directory, including a fresh clone, keeps its git history and other files. If Compose is already running there, `trong new` stops it, writes files, runs `npm ci`, the web build and `go mod tidy` in Docker, then `docker compose up --build -d`. It asks PostgreSQL or MySQL and starts that engine on the Compose network (not published). Node.js is not required on the host.
 
-Open `http://127.0.0.1:8080` (or the port you chose). Health:
+Open `http://127.0.0.1:8080` (or the port you chose). The operator dashboard is `http://127.0.0.1:8080/console` and is localhost-only. Health:
 
 ```sh
 curl http://127.0.0.1:8080/up
@@ -286,7 +286,7 @@ project/
 └── README.md
 ```
 
-Only application targets and packages required by the project should be included. Add them under `template/` when a project needs them.
+Only application targets and packages required by the project should be included. Add them under `template/` when a project needs them. The template includes `packages/ui` (layouts and components). Other listed packages are added when they have a consumer.
 
 ### Shared Packages
 

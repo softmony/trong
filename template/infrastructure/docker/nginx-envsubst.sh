@@ -8,3 +8,7 @@ if [ -f /etc/nginx/snippet-templates/proxy_to_web.conf.template ]; then
 	cp /etc/nginx/snippet-templates/proxy_to_web.conf.template \
 		/etc/nginx/snippets/proxy_to_web.conf
 fi
+if [ -f /etc/nginx/snippet-templates/localhost_only.conf.template ]; then
+	cp /etc/nginx/snippet-templates/localhost_only.conf.template \
+		/etc/nginx/snippets/localhost_only.conf
+fi
