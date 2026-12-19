@@ -13,6 +13,8 @@ curl http://127.0.0.1:8080/up
 curl http://127.0.0.1:8080/up/status
 ```
 
+The operator dashboard is `http://127.0.0.1:8080/console` (localhost only). Dashboard shows this README; Database lists tables; Queue lists jobs; Users lists accounts and can add one. Console chrome and shared widgets live in `packages/ui`.
+
 Stop with `docker compose down`.
 
 ## Stack

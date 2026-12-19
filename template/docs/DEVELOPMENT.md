@@ -10,9 +10,11 @@ Pin Go in `infrastructure/docker/backend.Dockerfile` and Node.js in `infrastruct
 
 Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:$PORT`, serves the exported Next.js app, proxies `/api` and `/up` to a compiled Laravel Go application, and starts the relational database chosen at `trong new` (PostgreSQL or MySQL). The `migrate` service runs `./backend migrate --force` once the database is healthy. The database is on the Compose network only; its port is not published. On startup Compose merges each app's `.env.example` into a root `.env` without changing keys that are already set. `trong new` runs `npm ci`, `npm run build -w web`, and `go mod tidy` via `docker compose --profile tools run --rm`. For day-to-day work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts the tree and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .` can use a Go toolchain in Docker or on the host. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
 
+Open `http://127.0.0.1:$PORT/console` on the same machine for the operator dashboard (README, tables, queue, users). Nginx refuses that path from other addresses.
+
 ## Workspace management
 
-Use [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces/) for JS and TypeScript packages, one root `package-lock.json` and [npm ci](https://docs.npmjs.com/cli/commands/npm-ci/) for clean builds. Declare dependencies in each consuming package even if installed at the root. Keep Go modules independent.
+Use [npm workspaces](https://docs.npmjs.com/cli/using-npm/workspaces/) for JS and TypeScript packages, one root `package-lock.json` and [npm ci](https://docs.npmjs.com/cli/commands/npm-ci/) for clean builds. Workspaces are `apps/web` and `packages/ui`. Import layouts and components from `ui`. Declare dependencies in each consuming package even if installed at the root. Keep Go modules independent.
 
 ## Project setup
 

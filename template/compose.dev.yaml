@@ -10,6 +10,9 @@ services:
     volumes:
       - ./apps/backend:/src
       - backend-gomod:/go/pkg/mod
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./compose.yaml:/etc/trong/compose.yaml:ro
+      - ./infrastructure/docker:/etc/trong/infrastructure/docker:ro
 
   web:
     build:
@@ -26,6 +29,7 @@ services:
     volumes:
       - ./infrastructure/nginx/default.dev.conf:/etc/nginx/templates/default.conf.template:ro
       - ./infrastructure/nginx/proxy_to_web.conf:/etc/nginx/snippet-templates/proxy_to_web.conf.template:ro
+      - ./infrastructure/nginx/localhost_only.conf:/etc/nginx/snippet-templates/localhost_only.conf.template:ro
     depends_on:
       - backend
       - web

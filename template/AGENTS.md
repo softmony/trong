@@ -19,12 +19,13 @@ This project was prepared with `trong new`. The tree includes `apps/backend` (La
 
 ## Rules
 
-- Route TRONG API calls through the shared TypeScript client and Nginx at `/api`. Do not expose the Go listener or add a Node.js proxy.
+- Route TRONG API calls through the shared TypeScript client and Nginx at `/api`. Do not expose the Go listener or add a Node.js proxy. Keep `/console` and `/api/console` behind the Nginx localhost allow-list.
 - Preserve one monorepo across all deployment layouts. Treat the stable boundaries in the architecture guide as design decisions. Keep local startup independent of optional targets.
 - Keep changes within the requested scope. Preserve unrelated work.
 - Prefer existing implementations, shared components and established patterns. Do not add dependencies or architectural layers without a concrete reason.
 - Keep authoritative business rules, authorization and persistence in the Go backend. Node.js handles frontend-specific server operations only.
 - Keep shared TypeScript and React packages independent of application targets. Isolate platform-specific code behind adapters.
+- Put reusable layouts and components in `packages/ui` and import them as `ui`. Pass nav items, brand and footer from the app; do not hardcode product routes in `ui`. Next.js routing (`usePathname`, `next/link`) stays in the application adapter. Use Heroicons for icons.
 - For HTTP API changes, update the OpenAPI contract first, then synchronize the Go implementation and generated clients. Never edit generated code by hand.
 - Maintain strict TypeScript checks. Do not bypass compiler, linter or test failures with suppressions, unsafe casts or weakened configuration.
 - Validate untrusted data at runtime. Never expose secrets or privileged platform APIs to untrusted clients.

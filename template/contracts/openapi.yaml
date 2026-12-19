@@ -35,3 +35,142 @@ paths:
                         type: string
                       arch:
                         type: string
+  /api/console/containers:
+    get:
+      operationId: getConsoleContainers
+      summary: List running Docker containers
+      description: Localhost-only. Nginx denies this path from public addresses. Uses the Docker socket on the backend.
+      responses:
+        '200':
+          description: Compose services in this project. Status is running or empty.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [containers]
+                properties:
+                  containers:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, service, image, state, status, ports]
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        service:
+                          type: string
+                        image:
+                          type: string
+                        state:
+                          type: string
+                        status:
+                          type: string
+                        ports:
+                          type: string
+                  error:
+                    type: string
+  /api/console/tables:
+    get:
+      operationId: getConsoleTables
+      summary: List database tables and row counts
+      description: Localhost-only. Nginx denies this path from public addresses.
+      responses:
+        '200':
+          description: Tables in the application database.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tables]
+                properties:
+                  tables:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, schema, rows]
+                      properties:
+                        name:
+                          type: string
+                        schema:
+                          type: string
+                        rows:
+                          type: integer
+  /api/console/jobs:
+    get:
+      operationId: getConsoleJobs
+      summary: List pending queue jobs
+      description: Localhost-only. Nginx denies this path from public addresses.
+      responses:
+        '200':
+          description: Up to 100 jobs from the jobs table.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [jobs]
+                properties:
+                  jobs:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, queue, payload, attempts]
+                      properties:
+                        id:
+                          type: integer
+                        queue:
+                          type: string
+                        payload:
+                          type: string
+                        attempts:
+                          type: integer
+  /api/console/users:
+    get:
+      operationId: getConsoleUsers
+      summary: List users
+      description: Localhost-only. Nginx denies this path from public addresses.
+      responses:
+        '200':
+          description: Rows from the users table. Passwords are omitted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, email]
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        email:
+                          type: string
+    post:
+      operationId: createConsoleUser
+      summary: Create a user
+      description: Localhost-only. Nginx denies this path from public addresses.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '201':
+          description: The created user. The password hash is omitted.
+        '422':
+          description: Validation failed or the email already exists.

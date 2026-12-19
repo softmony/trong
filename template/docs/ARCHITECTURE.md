@@ -17,7 +17,7 @@ apps/
   desktop/       Electron application
   mobile/        Capacitor application
 packages/
-  ui/            React components and design tokens
+  ui/            React layouts, components and design tokens
   core/          Shared client logic, hooks and utilities
   types/         Shared non-generated TypeScript types
   api-client/    Generated API types/client and transport adapters
@@ -33,7 +33,7 @@ infrastructure/
 docs/            Technical documentation
 ```
 
-Create directories only when they have a purpose. The backend is a modular monolith by default; split services only for demonstrated requirements.
+Create directories only when they have a purpose. `packages/ui` ships with the template: layouts (`AppShell`, `Sidebar`, `Page`) and components (`DataTable`, `Notice`, `Panel`, `Field`, `Button`). Pass nav items, brand and footer from the app; `ui` has no product-specific routes or labels. Icons come from [Heroicons](https://heroicons.com/) (`@heroicons/react`), the Tailwind team's icon set. Import layouts from `ui`. Add `core`, `types`, `api-client`, `validation`, `platform` and `config` when they have a consumer. The backend is a modular monolith by default; split services only for demonstrated requirements.
 
 `trong new` copies this tree to the project root. The command stays in the TRONG repository.
 
@@ -57,7 +57,7 @@ Nginx routes API requests to Go without passing through Next.js. It keeps the up
 
 ## Responsibilities
 
-- **Go backend:** Laravel Go application in `apps/backend` (official module `app`: migrations, models, routes, commands, jobs, listeners, services, tests). Authoritative domain rules, authentication, persistence, transactions, integrations and background processing. The public UI is Next.js in `apps/web`, not Inertia. Nginx serves Next.js at `/` and proxies `/api` and `/up` to Laravel Go.
+- **Go backend:** Laravel Go application in `apps/backend` (official module `app`: migrations, models, routes, commands, jobs, listeners, services, tests). Authoritative domain rules, authentication, persistence, transactions, integrations and background processing. The public UI is Next.js in `apps/web`, not Inertia. Nginx serves Next.js at `/` and proxies `/api` and `/up` to Laravel Go. `/console` is a localhost-only Next.js dashboard (Dashboard, Containers, Database, Queue, Users). Its JSON lives at `/api/console` and is proxied to Laravel Go. Nginx denies both from non-local addresses.
 - **Next.js / Node.js:** page rendering, page routing and server-side data fetching. Do not duplicate backend business rules or access backend persistence directly.
 - **Electron:** main process owns privileged OS operations; preload exposes a narrow typed interface; renderer owns presentation and interaction.
 - **Capacitor:** native container and plugins for mobile capabilities. No local Node.js server is required.
