@@ -517,6 +517,12 @@ else
 	title=$(basename -- "$dest_real")
 fi
 
+# One Go module: leftover files from an older template break the build
+# (for example app/ imports with module backend).
+if [ -d "$dest/apps/backend" ]; then
+	rm -rf "$dest/apps/backend" || fail 1
+fi
+
 # template/ is the project root. Copy its contents, including dotfiles, then set the readme title.
 # Skip build outputs so a local npm/docker run in template/ is not copied.
 tar -C "$root/template" -cf - \
@@ -569,7 +575,7 @@ if have_compose; then
 	printf 'Tidying Go modules...\n' >&2
 	run_compose --profile tools run --rm --no-deps go mod tidy || fail 1
 	printf 'Starting stack...\n' >&2
-	run_compose up --build --force-recreate -d || fail 1
+	run_compose up --build --force-recreate --remove-orphans -d || fail 1
 	compose_started=1
 fi
 print_new_summary
