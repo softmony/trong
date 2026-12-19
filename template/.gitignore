@@ -7,3 +7,5 @@ tmp/
 .next/
 out/
 *.tsbuildinfo
+apps/backend/storage/framework/air
+apps/backend/storage/framework/air-queue

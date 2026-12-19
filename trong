@@ -16,9 +16,10 @@ Open a new terminal before using trong.
 
 trong new <name> creates ./<name> in the current directory. <name> is one path
 segment, such as my-app. It asks for the public Nginx port in 1024-49151
-(IANA user ports), suggesting 8080, and the project's version scheme
-(1 = major.minor.patch, 2 = major.minor). A non-interactive run keeps 8080
-and major.minor.patch.
+(IANA user ports), suggesting 8080, the project's version scheme
+(1 = major.minor.patch, 2 = major.minor), and the database
+(1 = PostgreSQL, 2 = MySQL). A non-interactive run keeps 8080,
+major.minor.patch, and PostgreSQL.
 
 When that directory already exists, including a repository just cloned from
 GitHub, trong stops a running Compose stack, writes the starter files, installs
@@ -126,6 +127,35 @@ ask_scheme() {
 	fi
 }
 
+ask_database() {
+	db_engine=postgres
+	if [ -t 0 ]; then
+		printf 'Database:\n' >&2
+		printf '  1) PostgreSQL\n' >&2
+		printf '  2) MySQL\n' >&2
+		printf 'Choice [1]: ' >&2
+		IFS= read -r answer || true
+		case ${answer:-1} in
+		1) db_engine=postgres ;;
+		2) db_engine=mysql ;;
+		*) die "choice must be 1 or 2, not \"$answer\"" 2 ;;
+		esac
+	fi
+}
+
+env_value() {
+	file=$1
+	key=$2
+	if [ ! -f "$file" ]; then
+		return
+	fi
+	sed -n "s/^${key}=//p" "$file" | head -n 1
+}
+
+random_secret() {
+	LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24
+}
+
 pkg_dep() {
 	file=$1
 	key=$2
@@ -149,6 +179,31 @@ run_compose() {
 	(CDPATH= cd -- "$dest" && docker compose "$@")
 }
 
+# Laravel Go module version from go.mod (require go.laravel.com vX.Y.Z).
+laravel_from_gomod() {
+	file=$1
+	if [ ! -f "$file" ]; then
+		printf '%s\n' unknown
+		return
+	fi
+	ver=$(awk '
+		$1 == "require" && $2 == "go.laravel.com" {
+			sub(/^v/, "", $3)
+			print $3
+			exit
+		}
+		$1 == "go.laravel.com" {
+			sub(/^v/, "", $2)
+			print $2
+			exit
+		}
+	' "$file")
+	if [ -z "$ver" ]; then
+		ver=unknown
+	fi
+	printf '%s\n' "$ver"
+}
+
 print_new_summary() {
 	if [ -f "$root/VERSION" ]; then
 		version=$(tr -d '\r\n' <"$root/VERSION")
@@ -163,6 +218,7 @@ print_new_summary() {
 		go_version=${go_version%%-*}
 		go_version=${go_version%% *}
 	fi
+	laravel_version=$(laravel_from_gomod "$dest/apps/backend/go.mod")
 	node_version=unknown
 	node_dockerfile=$dest/infrastructure/docker/node.Dockerfile
 	if [ -f "$node_dockerfile" ]; then
@@ -175,22 +231,29 @@ print_new_summary() {
 	next_version=$(pkg_dep "$web_pkg" next)
 	react_version=$(pkg_dep "$web_pkg" react)
 	tailwind_version=$(pkg_dep "$web_pkg" tailwindcss)
+	if [ -z "${db_engine:-}" ]; then
+		db_engine=postgres
+		db_version=19.0
+	fi
+	if [ -z "${db_version:-}" ]; then
+		db_version=unknown
+	fi
 	foot="Built with TRONG $version"
 	cmd_cd="cd $label"
 	cmd_up="docker compose up --build -d"
 	cmd_visit_url="http://127.0.0.1:$port"
 	cmd_visit_label="To start - visit : "
 	if [ "${compose_started:-0}" -eq 1 ]; then
-		status_para="Docker is built and up. Dependencies are installed. The web app is built."
+		status_para="Docker is built and up. Dependencies are installed. The web app is built. Laravel Go migrations ran."
 	else
-		status_para="Docker is not started. Dependencies are not installed. The web app is not built."
+		status_para="Docker is not started. Dependencies are not installed. The web app is not built. Start the stack to run Laravel Go migrations."
 	fi
 
 	ui_init
 	if [ "${compose_started:-0}" -eq 1 ]; then
-		ui_width_from "$title $app_version" "port     $port" "scheme   $scheme" "go       $go_version" "node     $node_version" "next     $next_version" "react    $react_version" "tailwind   $tailwind_version" "$cmd_visit_label$cmd_visit_url" "$foot"
+		ui_width_from "$title $app_version" "port     $port" "scheme   $scheme" "go       $go_version" "laravel   $laravel_version" "$db_engine   $db_version" "node     $node_version" "next     $next_version" "react    $react_version" "tailwind   $tailwind_version" "$cmd_visit_label$cmd_visit_url" "$foot"
 	else
-		ui_width_from "$title $app_version" "port     $port" "scheme   $scheme" "go       $go_version" "node     $node_version" "next     $next_version" "react    $react_version" "tailwind   $tailwind_version" "$cmd_cd" "$cmd_up" "$cmd_visit_label$cmd_visit_url" "$foot"
+		ui_width_from "$title $app_version" "port     $port" "scheme   $scheme" "go       $go_version" "laravel   $laravel_version" "$db_engine   $db_version" "node     $node_version" "next     $next_version" "react    $react_version" "tailwind   $tailwind_version" "$cmd_cd" "$cmd_up" "$cmd_visit_label$cmd_visit_url" "$foot"
 	fi
 	printf '\n'
 	ui_box_top
@@ -201,6 +264,8 @@ print_new_summary() {
 	ui_box_kv scheme "$scheme"
 	ui_box_blank
 	ui_box_kv go "$go_version"
+	ui_box_kv laravel "$laravel_version"
+	ui_box_kv "$db_engine" "$db_version"
 	ui_box_kv node "$node_version"
 	ui_box_kv next "$next_version"
 	ui_box_kv react "$react_version"
@@ -222,6 +287,115 @@ print_new_summary() {
 	ui_box_sep
 	ui_box_green "$foot"
 	ui_box_bottom
+	write_readme_stack
+}
+
+# Fill the Stack section in the generated README with the same versions as the box.
+write_readme_stack() {
+	readme=$dest/README.md
+	if [ ! -f "$readme" ]; then
+		return
+	fi
+	if ! grep -q '<!-- trong-stack -->' "$readme"; then
+		return
+	fi
+	stack=$dest/README.stack.tmp
+	{
+		printf '%s\n' '```'
+		printf '%-8s   %s\n' port "$port"
+		printf '%-8s   %s\n' scheme "$scheme"
+		printf '\n'
+		printf '%-8s   %s\n' go "$go_version"
+		printf '%-8s   %s\n' laravel "$laravel_version"
+		printf '%-8s   %s\n' "$db_engine" "$db_version"
+		printf '%-8s   %s\n' node "$node_version"
+		printf '%-8s   %s\n' next "$next_version"
+		printf '%-8s   %s\n' react "$react_version"
+		printf '%-8s   %s\n' tailwind "$tailwind_version"
+		printf '%s\n' '```'
+		printf '\n'
+		printf 'Built with TRONG %s\n' "$version"
+	} >"$stack" || fail 1
+	awk '
+		$0 == "<!-- trong-stack -->" {
+			print
+			while ((getline line < stackfile) > 0) {
+				print line
+			}
+			close(stackfile)
+			skip = 1
+			next
+		}
+		skip && $0 == "<!-- /trong-stack -->" {
+			skip = 0
+			print
+			next
+		}
+		skip { next }
+		{ print }
+	' stackfile="$stack" "$readme" >"$readme.tmp" || fail 1
+	mv "$readme.tmp" "$readme" || fail 1
+	rm -f "$stack"
+}
+
+# Write the chosen engine into Compose, .env and the Laravel Go driver.
+apply_database() {
+	db_src=$dest/infrastructure/docker/db.${db_engine}.yaml
+	if [ ! -f "$db_src" ]; then
+		die "missing $db_src"
+	fi
+	cp "$db_src" "$dest/infrastructure/docker/db.yaml" || fail 1
+	rm -f "$dest/infrastructure/docker/db.postgres.yaml" "$dest/infrastructure/docker/db.mysql.yaml"
+
+	db_name=$(printf '%s' "$title" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '_')
+	db_name=$(printf '%s' "$db_name" | tr -s '_')
+	db_name=${db_name#_}
+	db_name=${db_name%_}
+	if [ -z "$db_name" ]; then
+		db_name=app
+	fi
+	db_user=app
+	db_password=$(env_value "$dest/.env" DB_PASSWORD)
+	case $db_password in
+	'' | secret) db_password=$(random_secret) ;;
+	esac
+
+	if [ "$db_engine" = mysql ]; then
+		db_port=3306
+		db_version=9.7.4
+		db_url="mysql://${db_user}:${db_password}@db:${db_port}/${db_name}"
+		db_example_url="mysql://${db_user}:secret@db:${db_port}/${db_name}"
+		# Official Laravel Go bootstrap ships postgres.Driver. Swap only the driver.
+		appgo=$dest/apps/backend/bootstrap/app.go
+		sed -e 's|go.laravel.com/db/postgres|go.laravel.com/db/mysql|' \
+			-e 's/postgres.Driver/mysql.Driver/' \
+			"$appgo" >"$appgo.tmp" || fail 1
+		mv "$appgo.tmp" "$appgo" || fail 1
+	else
+		db_port=5432
+		db_version=19.0
+		db_url="postgres://${db_user}:${db_password}@db:${db_port}/${db_name}?sslmode=disable"
+		db_example_url="postgres://${db_user}:secret@db:${db_port}/${db_name}?sslmode=disable"
+	fi
+
+	set_env "$dest/.env" APP_NAME "$title" || fail 1
+	app_key=$(env_value "$dest/.env" APP_KEY)
+	if [ -z "$app_key" ]; then
+		app_key=base64:$(openssl rand -base64 32 | tr -d '\n')
+		set_env "$dest/.env" APP_KEY "$app_key" || fail 1
+	fi
+	set_env "$dest/.env" DB_HOST db || fail 1
+	set_env "$dest/.env" DB_PORT "$db_port" || fail 1
+	set_env "$dest/.env" DB_DATABASE "$db_name" || fail 1
+	set_env "$dest/.env" DB_USERNAME "$db_user" || fail 1
+	set_env "$dest/.env" DB_PASSWORD "$db_password" || fail 1
+	set_env "$dest/.env" DATABASE_URL "$db_url" || fail 1
+	set_env "$dest/.env.example" DB_HOST db || fail 1
+	set_env "$dest/.env.example" DB_PORT "$db_port" || fail 1
+	set_env "$dest/.env.example" DB_DATABASE "$db_name" || fail 1
+	set_env "$dest/.env.example" DB_USERNAME "$db_user" || fail 1
+	set_env "$dest/.env.example" DB_PASSWORD secret || fail 1
+	set_env "$dest/.env.example" DATABASE_URL "$db_example_url" || fail 1
 }
 
 # Set KEY=value in a .env file. Replace the line when the key already exists.
@@ -321,6 +495,7 @@ esac
 
 ask_port
 ask_scheme
+ask_database
 
 created=0
 if [ ! -e "$dest" ]; then
@@ -358,6 +533,7 @@ set_env "$dest/.env" PORT "$port" || fail 1
 set_env "$dest/.env" APP_URL "http://localhost:$port" || fail 1
 set_env "$dest/.env.example" PORT "$port" || fail 1
 set_env "$dest/.env.example" APP_URL "http://localhost:$port" || fail 1
+apply_database
 rm -f "$dest/VERSION_SCHEME"
 rm -f "$dest/scripts/ui.sh" "$dest/scripts/bump-version" "$dest/scripts/ci-bump-on-merge"
 rmdir "$dest/scripts" 2>/dev/null || true
@@ -371,7 +547,7 @@ trong_ver=unknown
 if [ -f "$root/VERSION" ]; then
 	trong_ver=$(tr -d '\r\n' <"$root/VERSION")
 fi
-printf '{"name":"%s","trong":"%s"}\n' "$title" "$trong_ver" >"$dest/apps/web/site.json" || fail 1
+printf '{"name":"%s","trong":"%s","db":"%s","dbVersion":"%s"}\n' "$title" "$trong_ver" "$db_engine" "$db_version" >"$dest/apps/web/site.json" || fail 1
 
 if [ "$name" = "." ]; then
 	label=.
@@ -390,6 +566,8 @@ if have_compose; then
 	run_compose --profile tools run --rm --no-deps npm ci || fail 1
 	printf 'Building web app...\n' >&2
 	run_compose --profile tools run --rm --no-deps npm run build -w web || fail 1
+	printf 'Tidying Go modules...\n' >&2
+	run_compose --profile tools run --rm --no-deps go mod tidy || fail 1
 	printf 'Starting stack...\n' >&2
 	run_compose up --build --force-recreate -d || fail 1
 	compose_started=1

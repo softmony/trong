@@ -8,9 +8,11 @@ type SummaryCardProps = {
   react: string;
   tailwind: string;
   scheme: string;
+  dbEngine: string;
+  dbVersion: string;
 };
 
-function readGo(data: unknown): string | null {
+function readStatus(data: unknown): { go: string; laravel: string } | null {
   if (typeof data !== "object" || data === null || !("backend" in data)) {
     return null;
   }
@@ -18,11 +20,13 @@ function readGo(data: unknown): string | null {
   if (typeof backend !== "object" || backend === null) {
     return null;
   }
-  const go = (backend as Record<string, unknown>)["go"];
-  if (typeof go !== "string") {
+  const rec = backend as Record<string, unknown>;
+  const go = rec["go"];
+  const laravel = rec["laravel"];
+  if (typeof go !== "string" || typeof laravel !== "string") {
     return null;
   }
-  return go.replace(/^go/, "");
+  return { go: go.replace(/^go/, ""), laravel };
 }
 
 function pagePort(): string {
@@ -47,9 +51,12 @@ export function SummaryCard({
   react,
   tailwind,
   scheme,
+  dbEngine,
+  dbVersion,
 }: SummaryCardProps) {
   const [port, setPort] = useState("");
   const [go, setGo] = useState("…");
+  const [laravel, setLaravel] = useState("…");
 
   useEffect(() => {
     setPort(pagePort());
@@ -62,17 +69,20 @@ export function SummaryCard({
         return res.json() as Promise<unknown>;
       })
       .then((data) => {
-        const parsed = readGo(data);
+        const parsed = readStatus(data);
         if (!parsed) {
           throw new Error("unexpected response");
         }
-        setGo(parsed);
+        setGo(parsed.go);
+        setLaravel(parsed.laravel);
       })
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
-        setGo(err instanceof Error ? err.message : "unavailable");
+        const msg = err instanceof Error ? err.message : "unavailable";
+        setGo(msg);
+        setLaravel(msg);
       });
     return () => {
       ac.abort();
@@ -85,6 +95,8 @@ export function SummaryCard({
       <Row name="scheme" value={scheme} />
       <div className="h-3" />
       <Row name="go" value={go} />
+      <Row name="laravel" value={laravel} />
+      <Row name={dbEngine} value={dbVersion} />
       <Row name="node" value={node} />
       <Row name="next" value={next} />
       <Row name="react" value={react} />

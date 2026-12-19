@@ -15,7 +15,7 @@ Read [README.md](README.md) and consult the relevant documentation before making
 
 ## Repository status
 
-This project was prepared with `trong new`. The tree includes `apps/backend` (Go) and `apps/web` (Next.js). Do not assume that other application directories, generated clients or extra CI pipelines exist. Inspect the repository before using them.
+This project was prepared with `trong new`. The tree includes `apps/backend` (Laravel Go) and `apps/web` (Next.js). Do not assume that other application directories, generated clients or extra CI pipelines exist. Inspect the repository before using them.
 
 ## Rules
 

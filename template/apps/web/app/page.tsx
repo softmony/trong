@@ -18,6 +18,8 @@ export default function Home() {
         react={info.react}
         tailwind={info.tailwind}
         scheme={info.scheme}
+        dbEngine={info.dbEngine}
+        dbVersion={info.dbVersion}
       />
       <p className="mt-8 text-right font-mono text-sm text-green-500">
         Built with TRONG {info.trong}
