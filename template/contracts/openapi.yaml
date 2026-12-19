@@ -25,9 +25,11 @@ paths:
                 properties:
                   backend:
                     type: object
-                    required: [go, os, arch]
+                    required: [go, laravel, os, arch]
                     properties:
                       go:
+                        type: string
+                      laravel:
                         type: string
                       os:
                         type: string

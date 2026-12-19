@@ -1,5 +1,9 @@
 # Local stack. Only Nginx is published, and only on loopback.
 # PORT comes from .env (set by trong new).
+# Database service comes from infrastructure/docker/db.yaml (Postgres or MySQL).
+
+include:
+  - path: infrastructure/docker/db.yaml
 
 services:
   env:
@@ -8,6 +12,24 @@ services:
       - .:/work
     working_dir: /work
     command: ["sh", "infrastructure/docker/merge-env.sh"]
+
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: release
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL is not set}"
+    command: ["/backend", "migrate", "--force"]
+    restart: "no"
+    depends_on:
+      env:
+        condition: service_completed_successfully
+    networks:
+      - app
 
   backend:
     build:
@@ -22,6 +44,8 @@ services:
       SERVER_PORT: "${PORT:?PORT is not set}"
     depends_on:
       env:
+        condition: service_completed_successfully
+      migrate:
         condition: service_completed_successfully
     networks:
       - app
@@ -51,6 +75,24 @@ services:
     volumes:
       - .:/src
     entrypoint: ["npm"]
+    networks:
+      - app
+
+  # docker compose --profile tools run --rm --no-deps go mod tidy
+  go:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: dev
+    working_dir: /src
+    volumes:
+      - ./apps/backend:/src
+    entrypoint: ["go"]
+    environment:
+      DATABASE_URL: "${DATABASE_URL:-}"
+    networks:
+      - app
 
 networks:
   app:

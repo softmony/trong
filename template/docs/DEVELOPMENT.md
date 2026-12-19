@@ -8,7 +8,7 @@ These documents define a TRONG project. `trong new` copies this tree to the proj
 
 Pin Go in `infrastructure/docker/backend.Dockerfile` and Node.js in `infrastructure/docker/node.Dockerfile`. Do not rely on host Node or npm; `trong new` and Compose run them in Docker. Use a supported stable release by default and document any preview dependency.
 
-Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:$PORT`, serves the exported Next.js app, and proxies `/api` and `/up` to a compiled Laravel Go image. On startup it merges each app's `.env.example` into a root `.env` without changing keys that are already set. `trong new` runs `npm ci` and `npm run build -w web` via `docker compose --profile tools run --rm npm`. For day-to-day work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts the tree and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .` can use a Go toolchain in Docker or on the host. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
+Docker is preferred for local backend infrastructure such as databases and caches. `docker compose up --build` from the project root starts Nginx on `127.0.0.1:$PORT`, serves the exported Next.js app, proxies `/api` and `/up` to a compiled Laravel Go application, and starts the relational database chosen at `trong new` (PostgreSQL or MySQL). The `migrate` service runs `./backend migrate --force` once the database is healthy. The database is on the Compose network only; its port is not published. On startup Compose merges each app's `.env.example` into a root `.env` without changing keys that are already set. `trong new` runs `npm ci`, `npm run build -w web`, and `go mod tidy` via `docker compose --profile tools run --rm`. For day-to-day work, `docker compose -f compose.yaml -f compose.dev.yaml up --build` mounts the tree and rebuilds on save. From `apps/backend`, `go test ./...` and `go run .` can use a Go toolchain in Docker or on the host. Native desktop and mobile tooling can run on the host. iOS builds require supported Apple tooling; Android builds require the appropriate Android SDK and Java tooling.
 
 ## Workspace management
 
@@ -68,7 +68,7 @@ Keep README focused on the stack definition and actual quickstart. Maintain arch
 
 ## One-action local start
 
-Design target only. From a clean checkout with Docker Compose available, one documented action starts a working local web application through Nginx. The default profile includes web assets and Go. Add a database only when required. Redis, workers, SSR and native toolchains must not be mandatory for a minimal static web project.
+Design target only. From a clean checkout with Docker Compose available, one documented action starts a working local web application through Nginx. The default profile includes web assets, Go and the database selected at `trong new`. Redis, workers, SSR and native toolchains must not be mandatory for a minimal static web project.
 
 1. Check prerequisites, project identity and port conflicts before mutation. Isolate volumes and networks per checkout.
 2. Build from pinned inputs, generate the client and create missing local-only secrets without overwriting existing files. Never require production credentials.

@@ -8,6 +8,8 @@ RUN CGO_ENABLED=0 go build -o /backend .
 
 # Compiled image for compose.yaml.
 FROM debian:bookworm-slim AS release
+RUN mkdir -p /var/lib/laravel && chown nobody:nogroup /var/lib/laravel
+WORKDIR /var/lib/laravel
 COPY --from=build /backend /backend
 USER nobody
 CMD ["/backend"]

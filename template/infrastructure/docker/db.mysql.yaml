@@ -1,0 +1,33 @@
+# MySQL. Included as infrastructure/docker/db.yaml. Not published.
+services:
+  db:
+    image: mysql:9.7.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is not set}"
+      MYSQL_DATABASE: "${DB_DATABASE:?DB_DATABASE is not set}"
+      MYSQL_USER: "${DB_USERNAME:?DB_USERNAME is not set}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD is not set}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${DB_PASSWORD}"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    networks:
+      - app
+
+  migrate:
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    environment:
+      DATABASE_URL: "${DATABASE_URL:?DATABASE_URL is not set}"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

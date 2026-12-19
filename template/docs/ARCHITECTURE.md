@@ -12,7 +12,7 @@ Keep framework versions, generators, identity providers and storage engines repl
 
 ```text
 apps/
-  backend/       Go API
+  backend/       Laravel Go application
   web/           Next.js application
   desktop/       Electron application
   mobile/        Capacitor application
@@ -27,7 +27,7 @@ packages/
 contracts/
   openapi.yaml   API specification
 infrastructure/
-  docker/        Container build files (Go, Node, Nginx)
+  docker/        Container build files (Go, Node, Nginx, database)
   nginx/         Public reverse-proxy configuration
   scripts/       Version bump and terminal UI helpers
 docs/            Technical documentation
@@ -57,7 +57,7 @@ Nginx routes API requests to Go without passing through Next.js. It keeps the up
 
 ## Responsibilities
 
-- **Go backend:** authoritative domain rules, authentication and authorization, persistence, transactions, integrations and background processing. Laravel Go is the intended framework; verify its readiness and supported integrations before adoption.
+- **Go backend:** Laravel Go application in `apps/backend` (official module `app`: migrations, models, routes, commands, jobs, listeners, services, tests). Authoritative domain rules, authentication, persistence, transactions, integrations and background processing. The public UI is Next.js in `apps/web`, not Inertia. Nginx serves Next.js at `/` and proxies `/api` and `/up` to Laravel Go.
 - **Next.js / Node.js:** page rendering, page routing and server-side data fetching. Do not duplicate backend business rules or access backend persistence directly.
 - **Electron:** main process owns privileged OS operations; preload exposes a narrow typed interface; renderer owns presentation and interaction.
 - **Capacitor:** native container and plugins for mobile capabilities. No local Node.js server is required.
@@ -113,13 +113,12 @@ Document streaming event schemas, authorization, reconnect and replay separately
 
 Follow the [security model](SECURITY.md) for all targets.
 
-Databases are owned by the backend. Cache and storage are optional infrastructure, not independent sources of business authority. Offline clients may maintain local state, but synchronization and conflict rules must be explicit when implemented.
+Databases are owned by the backend. `trong new` selects PostgreSQL or MySQL, writes `infrastructure/docker/db.yaml`, and sets `DATABASE_URL` for Laravel Go. Cache and storage beyond that are optional infrastructure, not independent sources of business authority. Offline clients may maintain local state, but synchronization and conflict rules must be explicit when implemented.
 
 Keep secrets server-side. Enforce access control in Go for every protected operation. Use HTTPS for network traffic in deployed environments. Select session/token storage appropriate to each platform.
 
 ## Open decisions
 
-- Laravel Go version, production readiness and integration tooling.
 - OpenAPI generator selection and scope of Go type generation.
 - Project-specific data services, enabled sign-in providers, assurance requirements and deployment targets.
 

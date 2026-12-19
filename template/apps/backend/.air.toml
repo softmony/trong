@@ -1,12 +1,16 @@
-# Rebuild the API when .go files change.
-root = "."
-tmp_dir = "tmp"
+tmp_dir = "storage/framework/air"
 
 [build]
-cmd = "go build -o ./tmp/backend ."
-bin = "./tmp/backend"
 include_ext = ["go"]
-exclude_dir = ["tmp", "vendor"]
-delay = 500
+include_file = ["go.mod", "go.sum", ".env"]
+exclude_dir = ["storage"]
+delay = 300
 send_interrupt = true
-kill_delay = "2s"
+kill_delay = "20s"
+
+[log]
+main_only = true
+
+[misc]
+clean_on_exit = true
+startup_banner = ""

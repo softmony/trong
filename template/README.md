@@ -6,7 +6,7 @@
 docker compose up --build
 ```
 
-Nginx listens on `http://127.0.0.1:8080` and serves the React app. Compose merges each app's `.env.example` into a root `.env` without changing keys that are already set.
+Nginx listens on `http://127.0.0.1:8080` and serves the React app. Compose starts PostgreSQL or MySQL on the internal network (chosen at `trong new`; the database port is not published), runs Laravel Go migrations (`migrate --force`) before the API starts, and merges each app's `.env.example` into a root `.env` without changing keys that are already set. `trong new` starts that stack, so migrations run as part of creating the project.
 
 ```sh
 curl http://127.0.0.1:8080/up
@@ -14,6 +14,25 @@ curl http://127.0.0.1:8080/up/status
 ```
 
 Stop with `docker compose down`.
+
+## Stack
+
+<!-- trong-stack -->
+```
+port       8080
+scheme     major.minor.patch
+
+go         1.27.5
+laravel    0.4.0
+postgres   19.0
+node       22.24.0
+next       16.5.3
+react      19.3.1
+tailwind   4.3.3
+```
+
+Built with TRONG 0.1.2
+<!-- /trong-stack -->
 
 ## Live reload
 
@@ -25,6 +44,7 @@ This mounts `apps/backend` and the project for Next.js and rebuilds on save. Nod
 
 ```sh
 docker compose --profile tools run --rm npm ci
+docker compose --profile tools run --rm go mod tidy
 ```
 
 ## More

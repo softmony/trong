@@ -1,9 +1,9 @@
 package main
 
 import (
-	"backend/bootstrap"
-
 	laravel "go.laravel.com"
+
+	"app/bootstrap"
 )
 
 func main() {

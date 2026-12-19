@@ -7,9 +7,6 @@ export function generateMetadata(): Metadata {
   return {
     title: info.name,
     description: "Tailwind, React, OpenAPI, Node.js, Go",
-    icons: {
-      icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-    },
   };
 }
 
