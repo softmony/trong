@@ -33,7 +33,7 @@ infrastructure/
 docs/            Technical documentation
 ```
 
-Create directories only when they have a purpose. `packages/ui` ships with the template: layouts (`AppShell`, `ConsoleShell`, `Sidebar`, `Page`) and components (`DataTable`, `Notice`, `Panel`, `Field`, `Button`). Import them from `ui`. Do not copy that markup into application files. Add `core`, `types`, `api-client`, `validation`, `platform` and `config` when they have a consumer. The backend is a modular monolith by default; split services only for demonstrated requirements.
+Create directories only when they have a purpose. `packages/ui` ships with the template: layouts (`AppShell`, `Sidebar`, `Page`) and components (`DataTable`, `Notice`, `Panel`, `Field`, `Button`). Pass nav items, brand and footer from the app; `ui` has no product-specific routes or labels. Icons come from [Heroicons](https://heroicons.com/) (`@heroicons/react`), the Tailwind team's icon set. Import layouts from `ui`. Add `core`, `types`, `api-client`, `validation`, `platform` and `config` when they have a consumer. The backend is a modular monolith by default; split services only for demonstrated requirements.
 
 `trong new` copies this tree to the project root. The command stays in the TRONG repository.
 

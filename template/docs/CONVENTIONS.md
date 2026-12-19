@@ -30,6 +30,7 @@ Use strict TypeScript settings, including `strict`, `noUncheckedIndexedAccess` a
 - Use typed component props and keep rendering separate from platform integrations.
 - Reuse shared components and hooks. Keep platform-specific routing and SDK calls in adapters or application code.
 - Use Tailwind CSS and shared design tokens by default. Use custom CSS where simpler.
+- Use Heroicons (`@heroicons/react`) for UI icons. Tailwind CSS itself has no icon set.
 - Support keyboard interaction, semantic markup and accessible form labels.
 - Use complete statically discoverable Tailwind class names or explicitly configure required sources; do not build arbitrary utility names dynamically.
 - Handle loading, empty and error states where relevant.

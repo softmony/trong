@@ -25,7 +25,7 @@ This project was prepared with `trong new`. The tree includes `apps/backend` (La
 - Prefer existing implementations, shared components and established patterns. Do not add dependencies or architectural layers without a concrete reason.
 - Keep authoritative business rules, authorization and persistence in the Go backend. Node.js handles frontend-specific server operations only.
 - Keep shared TypeScript and React packages independent of application targets. Isolate platform-specific code behind adapters.
-- Put reusable layouts and components in `packages/ui` and import them as `ui`. Do not inline console chrome or repeated table/form markup in `apps/web`. Next.js routing (`usePathname`, `next/link`) stays in the application adapter.
+- Put reusable layouts and components in `packages/ui` and import them as `ui`. Pass nav items, brand and footer from the app; do not hardcode product routes in `ui`. Next.js routing (`usePathname`, `next/link`) stays in the application adapter. Use Heroicons for icons.
 - For HTTP API changes, update the OpenAPI contract first, then synchronize the Go implementation and generated clients. Never edit generated code by hand.
 - Maintain strict TypeScript checks. Do not bypass compiler, linter or test failures with suppressions, unsafe casts or weakened configuration.
 - Validate untrusted data at runtime. Never expose secrets or privileged platform APIs to untrusted clients.

@@ -1,26 +1,25 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 import type { UiLink } from "./link";
 import { AnchorLink } from "./link";
-import { consoleNavItems, SidebarNav, type NavItem } from "./nav";
+import { SidebarNav, type NavItem } from "./nav";
 
 export function Sidebar({
   pathname,
-  items = consoleNavItems,
+  items,
+  brandExpanded,
+  brandCollapsed,
+  footer,
   Link = AnchorLink,
-  brandExpanded = "/ console",
-  brandCollapsed = "/",
-  footerHref = "/",
-  footerLabel = "Site",
 }: {
   pathname: string;
-  items?: NavItem[];
+  items: NavItem[];
+  brandExpanded: ReactNode;
+  brandCollapsed: ReactNode;
+  footer?: NavItem;
   Link?: UiLink;
-  brandExpanded?: string;
-  brandCollapsed?: string;
-  footerHref?: string;
-  footerLabel?: string;
 }) {
   const [collapsed, setCollapsed] = useState(false);
 
@@ -46,25 +45,24 @@ export function Sidebar({
         {collapsed ? brandCollapsed : brandExpanded}
       </button>
       <SidebarNav collapsed={collapsed} pathname={pathname} items={items} Link={Link} />
-      <div className="mt-auto border-t border-zinc-800 px-2 py-2">
-        <Link
-          href={footerHref}
-          title={footerLabel}
-          className="flex h-11 items-center text-base text-zinc-400 hover:text-zinc-200"
-        >
-          <span className="flex w-16 shrink-0 items-center justify-center">
-            <span
-              className="inline-flex size-10 items-center justify-center text-xl leading-none text-orange-500"
-              aria-hidden="true"
-            >
-              ←
+      {footer !== undefined ? (
+        <div className="mt-auto border-t border-zinc-800 px-2 py-2">
+          <Link
+            href={footer.href}
+            title={footer.label}
+            className="flex h-11 items-center text-base text-zinc-400 hover:text-zinc-200"
+          >
+            <span className="flex w-16 shrink-0 items-center justify-center">
+              <span className="inline-flex size-10 items-center justify-center text-orange-500">
+                {footer.icon}
+              </span>
             </span>
-          </span>
-          <span className={collapsed ? "hidden" : "whitespace-nowrap pr-3"}>
-            {footerLabel}
-          </span>
-        </Link>
-      </div>
+            <span className={collapsed ? "hidden" : "whitespace-nowrap pr-3"}>
+              {footer.label}
+            </span>
+          </Link>
+        </div>
+      ) : null}
     </aside>
   );
 }

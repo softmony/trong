@@ -1,13 +1,6 @@
 import type { ReactNode } from "react";
 import type { UiLink } from "./link";
 import { AnchorLink } from "./link";
-import {
-  ContainersIcon,
-  DashboardIcon,
-  DatabaseIcon,
-  QueueIcon,
-  UsersIcon,
-} from "./icons";
 
 export type NavItem = {
   href: string;
@@ -15,14 +8,6 @@ export type NavItem = {
   exact?: boolean;
   icon: ReactNode;
 };
-
-export const consoleNavItems: NavItem[] = [
-  { href: "/console", label: "Dashboard", exact: true, icon: <DashboardIcon /> },
-  { href: "/console/containers", label: "Containers", icon: <ContainersIcon /> },
-  { href: "/console/database", label: "Database", icon: <DatabaseIcon /> },
-  { href: "/console/queue", label: "Queue", icon: <QueueIcon /> },
-  { href: "/console/users", label: "Users", icon: <UsersIcon /> },
-];
 
 export function navActive(pathname: string, href: string, exact?: boolean): boolean {
   if (exact === true) {
