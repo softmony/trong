@@ -57,7 +57,7 @@ Nginx routes API requests to Go without passing through Next.js. It keeps the up
 
 ## Responsibilities
 
-- **Go backend:** Laravel Go application in `apps/backend` (official module `app`: migrations, models, routes, commands, jobs, listeners, services, tests). Authoritative domain rules, authentication, persistence, transactions, integrations and background processing. Next.js in `apps/web` is the public UI; Nginx serves it at `/` and proxies `/api` and `/up` to Laravel Go.
+- **Go backend:** Laravel Go application in `apps/backend` (official module `app`: migrations, models, routes, commands, jobs, listeners, services, tests). Authoritative domain rules, authentication, persistence, transactions, integrations and background processing. The public UI is Next.js in `apps/web`, not Inertia. Nginx serves Next.js at `/` and proxies `/api` and `/up` to Laravel Go.
 - **Next.js / Node.js:** page rendering, page routing and server-side data fetching. Do not duplicate backend business rules or access backend persistence directly.
 - **Electron:** main process owns privileged OS operations; preload exposes a narrow typed interface; renderer owns presentation and interaction.
 - **Capacitor:** native container and plugins for mobile capabilities. No local Node.js server is required.
